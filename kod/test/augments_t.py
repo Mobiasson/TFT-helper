@@ -52,6 +52,13 @@ for n, (name, at, tank, units, items) in A.HEROES.items():
     y.units[m["carry"]]["count"] = 3
     z = W.Watcher(y, "/tmp/x_aug/debug"); v = T.view(st, y, z)
     ok(f"  suggested with half its champions", name in [c["name"] for c in v["comps"][:2]], [c["name"] for c in v["comps"][:3]])
+    y2 = W.Game(st); y2.stage, y2.level, y2.gold = (2, 5), 4, 10; y2.taken.names[0], y2.taken.since[0] = n, (2, 1)
+    other = next(c for c in st["meta"] if c["name"] == "Jazz Ahri")["units"]
+    for u in [m["carry"], *other[:5]]: y2.add_unit(u, manual=True)
+    v2 = T.view(st, y2, W.Watcher(y2, "/tmp/x_aug/debug"))
+    ok("  first also over a board for another comp, and said to lock in", v2["comps"][0]["name"] == name and v2["choice"]["name"] == name
+       and v2["choice"]["lock"], (v2["comps"][0]["name"], v2["choice"]))
+    T.act(st, y2, z, {"do": "lock", "name": "Jazz Ahri"}); ok("  my own lock still counts", T.view(st, y2, z)["comps"][0]["name"] == "Jazz Ahri")
     T.act(st, y, z, {"do": "lock", "name": name}); ok("  can be locked", y.locked == name and T.view(st, y, z)["comps"][0]["name"] == name)
 ok("no such comp without the augment", not any(m["name"] in {h[0] for h in A.HEROES.values()} for m in st["meta"]))
 

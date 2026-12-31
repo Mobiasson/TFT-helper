@@ -208,7 +208,7 @@ def rank_mark(p, x, y, h):
     if blue < -30:
         far = cut(.023, .0165, .0014, .0056)
         gold = (far[:, 0] > 140) & (far[:, 1] > 105) & (far[:, 2] < far[:, 0] - 50)
-        if gold.sum() >= 3 and (far.max(1) < 60).sum() >= 3:
+        if gold.sum() >= 2 and (far.max(1) < 60).sum() >= 3:
             return 3
     return 1
 
@@ -659,6 +659,7 @@ class Game:
             self.picks = {}          # champion -> (situation, items shown)
             self.carry_now = self.tank_now = None
             self.locked = None       # comp the player committed to, until he lets go
+            self.main = {}           # "carry"/"tank" -> champion the player chose himself
             self.golds = []          # (time, round, gold) of the last seconds
             self.rolled = []         # (time, round) of the last rerolls
             self.shelf = None        # the shop to show, a moment before it is sure
@@ -1022,7 +1023,7 @@ class Game:
             sure = {k for k, u in self.units.items() if u.get("auto")
                     and all(t in traits for t in self.static["champions"][k]["traits"])}
         for uid, u in self.units.items():        # dropped later, if it stays away
-            if u.get("auto") and not u["items"] and not u["carry"]:
+            if u.get("auto") and not u["items"] and uid not in self.main.values():
                 self.misses[uid] = 0 if uid in sure else 4
         for uid in sorted(sure):                 # the same order every time: ties between two carries follow it
             if uid not in self.units and uid not in self.removed:
@@ -1497,7 +1498,7 @@ class Game:
             seen = sum(v for s, v in ranks.items() if s >= n)
             mine = {k for k in team if stars(self.units[k]["count"]) >= n}
             whole = 3 ** (n - 1)
-            if len(mine) > seen:
+            if len(mine) > seen and now - self.rank_try[1] >= 8:       # an open window can cover a mark for a moment
                 # who was just seen with the mark himself keeps his stars: then the board is read wrongly, not he
                 clear = {k for k, w in self.where.items() if w[2] >= n and now - self.where_at < 20}
                 maybe = [k for k in mine if k in free and k not in clear]
@@ -2191,15 +2192,15 @@ class Game:
         with self.lock:
             units = self.fielded()
             ch = self.static["champions"]
-            carry = next((k for k, u in units.items() if u["carry"]), None)
+            carry = self.main.get("carry") if self.main.get("carry") in units else None
             if not carry:
                 options = [k for k in units if (units[k]["role"] or ch[k]["role"]) != "tank"]
                 carry = self._lead(units, options, self.carry_now)
             tanks = [k for k in units if (units[k]["role"] or ch[k]["role"]) == "tank"]
-            tank = self._lead(units, tanks, self.tank_now)
+            tank = self.main.get("tank") if self.main.get("tank") in units else self._lead(units, tanks, self.tank_now)
             return [{"id": k, "items": list(u["items"]), "role": u["role"],
                      "carry": k == carry, "tank": k == tank,
-                     "chosen": bool(u["carry"]), "count": u["count"]} for k, u in units.items()]
+                     "chosen": k == self.main.get("carry"), "count": u["count"]} for k, u in units.items()]
 
 
 class Reader:

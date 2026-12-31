@@ -18,9 +18,11 @@ import augments
 
 VALUE = {1: (1.0, 3.0, 5.0), 2: (1.9, 4.0, 6.5), 3: (2.3, 4.3, 7.0), 4: (2.6, 5.1, 10), 5: (3.2, 6.5, 10),
          7: (5.1, 7.4, 10)}
+# What strong players value a champion or a trait more or less than its cost, stars and steps say: fitted
+# on 3,830 of their boards on patch 19.2, tested on matches left out (testing/best-board)
 ITEM = 2.2            # for each item somebody wears
 LIFT = .1             # weight of champions that belong together: next to the traits it hardly says anything more
-TRAIT = 1.0, 1.4, 1.9 # per champion counted in a reached trait step: of 2 or 3, of 4 or 5, of 6 and more
+TRAIT = 1.0, 1.4, 1.9  # per champion counted in a reached trait step: of 2 or 3, of 4 or 5, of 6 and more
 ONE = .7              # a step that a single champion reaches
 FRONT = 1.0           # for each of the first tanks that is missing
 PAY = True            # buy useful champions also when that costs interest. False: only without losing any
@@ -28,6 +30,7 @@ SOON, LATER = .8, 1.6 # so much better a newcomer makes my board, the second whe
 BREAK = 8             # for a board that ends a trait of the comp I locked in. Our own number
 OVER = 2              # for each champion too many for an augment, in a team to grow into. Our own number
 AIM, AIMED = .35, 1.8  # for a champion of the comp I'm heading for, and of the one I locked in. Our own numbers
+AIMS = {2: .6, 3: .8, 4: AIMED}   # the locked comp's by stage, AIMED from stage 5 on: until then strong players put out whoever is strongest
 STAY = .2              # hardly anything: 0 placed .49 better than 1.1 in 400 simulated matches. This much against ties
 
 BENCH = 7             # so many on the bench leave room for one more and a spare copy. Our own number
@@ -196,6 +199,7 @@ def finish(static, have, size, items, goal=(), rivals=(), score=False, pull=1.0,
 
 FIT = 4               # a comp's record with pros against what I hold. Best of .8, 2.5 and 4 in simulated games
 PULL = 2.5            # how close a team stays to the pro comp it is named after
+BOARD = 2           # for every star above 1 and every holder of items among a comp's champions
 FAR = 8               # for a comp that is out of reach late. Our own number
 NEAR = 4              # a comp I have all champions of, over one I have none of. Times 2 in stage 4, 3 in stage 5. Our own number
 
@@ -214,9 +218,13 @@ def directions(static, have, size, items, comps, rivals=(), stage=2):
         s += FIT * (value - 2) * len(set(units) & set(team)) / len(units)
         s += sum(pull)
         s += NEAR * max(1, stage - 2) * len(set(units) & set(have)) / len(units)
+        # what is upgraded or holds items says more about the way to go than a single copy does
+        s += BOARD * sum(min(2, stars(have[u]) - 1) + bool(items.get(u)) for u in set(units) & set(have))
         if carry not in have:
             if reroll:
                 s -= 2 * late                    # nine copies of somebody I don't have one of
+            elif stage >= 4:
+                s -= late                        # a carry that hasn't come by now may never
             # From stage 3 on it is late for a comp I have neither the carry nor half my champions for
             if stage >= 3 and len(set(units) & set(have)) * 2 < min(len(have), 8) - 1:
                 s -= 2 * late
@@ -264,6 +272,9 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
     core: traits of the locked comp that stay, hold: champions never to sell.
     fixed: champions an augment keeps from being benched or sold."""
     top = (static.get("taken") or {}).get("top", 50)     # gold up to which saving pays, 0 without interest
+    locked = static.get("aim") == AIMED
+    if locked:
+        static = {**static, "aim": AIMS.get(max(2, stage), AIMED)}
     ch, have = static["champions"], {**bench, **field}
     team, base = best(static, have, level, items, goal, field, core)
     mine = set(team)                             # the best board without buying anybody
@@ -305,15 +316,15 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
     # 2. The champions the comp is built around
     taken = {b["id"] for b in out["buy"]}
     for u in ids:
-        if u in targets and u not in taken and have.get(u, 0) < 9 and cheap(u) and not (ch[u]["cost"] == 4 and 3 <= have.get(u, 0) < 5):
+        if u in targets and u not in taken and have.get(u, 0) < 9 and cheap(u) and not (ch[u]["cost"] >= 4 and have.get(u, 0) >= 3):
             take(u, f"another {ch[u]['name']} for {stars(have[u]) + 1} stars" if u in have else "a key champion for your comp"
                  + (" and fills your free spot" if len({*have, *(b["id"] for b in out["buy"])}) < level else ""))
     # 3. A second copy of somebody I play
     taken = {b["id"] for b in out["buy"]}
     for u in ids:
         # one copy that makes no star yet of somebody outside the locked comp isn't worth interest
-        late = u not in goal and static.get("aim") == AIMED
-        if u in team and u not in taken and have[u] < 3 and (calm(ch[u]["cost"]) if late else cheap(u)):
+        # with a comp to go for: only its champions and whoever holds items, not everybody who stands there
+        if u in team and u not in taken and have[u] < 3 and (not goal or u in goal or u in targets or items.get(u)) and cheap(u):
             take(u, f"another {ch[u]['name']} for 2 stars")
     # 4. Newcomers: the strongest board counts the shop too, as far as the gold goes.
     # Each has to make the board clearly better, more so when it costs interest
@@ -336,7 +347,9 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
             spots, cost = level - len(team), sum(ch[u]["cost"] for u in w)
             free = spots >= len(w)
             need = len(w) * (SOON if free_of_loss(cost) else LATER if PAY else 4.5)
-            if free or s - start > need:
+            # Under a lock, from stage 3 on, somebody outside the comp is only for a spot nobody of mine can fill
+            filler = locked and stage >= 3 and not set(w) & set(goal) and (not free or len(all_) >= level)
+            if not filler and (free or s - start > need):
                 sits = sorted(mine - set(field) - new, key=lambda x: (worth(ch[x], have[x]), x))
                 if free and len(mine) >= level and sits:     # somebody on the bench could take the spot
                     gone, free = sits, False
@@ -357,10 +370,10 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
             all_[u] = 1
     # 5. Whom the locked comp still lacks, when he costs no interest and the bench has room:
     # he makes no board stronger today, but the shop may not show him again
-    if static.get("aim") == AIMED:
+    if locked:
         for u in sorted((u for u in ids if u in goal and u not in all_), key=lambda u: -ch[u]["cost"]):
             if len(out["buy"]) < 3 and calm(ch[u]["cost"]) and len(all_) < level + BENCH:
-                take(u, "part of your comp and still missing")
+                take(u, "part of your comp and still missing. It waits on your bench for later")
                 all_[u] = 1
     # Nobody is bought to be replaced in the same breath, unless that makes a star
     out["buy"] = [b for b in out["buy"] if b["id"] in team or b["why"].startswith("makes") or b["id"] in targets
@@ -422,7 +435,7 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
         if u in fixed:
             continue
         if u not in team and u not in field and not items.get(u):
-            if u not in aim and u not in hold and not (n in (2, 5, 8) and stage <= 3) and (n < 3 or len(have) - len(field) > 6):
+            if u not in aim and u not in hold and not (n in (2, 5, 8) and (stage <= 3 or len(have) - len(field) <= 6)) and (n < 3 or len(have) - len(field) > 6):
                 # a finished 2-star is worth more than an interest step, unless the bench is full
                 none.append((u, n, cost * n - (n >= 3 and cost > 1)))
             elif u not in targets and u not in goal and u not in hold and n < 3 and cost < 4:    # never one of the comp itself, nor one that is hard to find again

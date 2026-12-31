@@ -19,15 +19,16 @@ from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import fit as fit_
+import pro_path
 import suits
 import augments as augments_
 import lineup
 import meta
 import pros
 import set19
-from coach import coach
+from coach import ROLL_LEVEL, coach
 
-VERSION = "31.1"
+VERSION = "33"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "riot_data.json")
 DDRAGON = "https://ddragon.leagueoflegends.com"
@@ -90,7 +91,10 @@ ITEMS = {
 
 # What lies on the item bench and is no item: up to which cost a duplicator copies a champion.
 # Tiny: I found no text for it, so only 1-costs, which it surely copies
-TOOLS = {"Reforger": 0, "Tiny Champion Duplicator": 1, "Lesser Champion Duplicator": 3, "Champion Duplicator": 9}
+TOOLS = {"Reforger": 0, "Frying Pan": 0, "Tiny Champion Duplicator": 1, "Lesser Champion Duplicator": 3, "Champion Duplicator": 9}
+# What a Frying Pan makes with each component: read from its own window in match 2026-12-27 1627, set 19
+PAN = {"Needlessly Large Rod": "Arcanist", "Recurve Bow": "Swiftstriker", "B.F. Sword": "Hitmaker", "Sparring Gloves": "Renegade",
+       "Tear of the Goddess": "Prodigy", "Giant's Belt": "Frontman", "Chain Vest": "Bodyguard", "Negatron Cloak": "Slayer"}
 
 
 def pair_key(a, b):
@@ -365,7 +369,7 @@ def okay_items(static, board, goal, hold, second, early, late):
     ch, mine, out = static["champions"], {u["id"] for u in goal["units"]}, {}
     for b in board:
         u = b["id"]
-        if not (u in hold or b["tank"] or b["carry"] and early
+        if not (u in hold or b["tank"] or b.get("chosen") or b["carry"] and early
                 or u in mine and (late or u in goal["builds"] or u in second.values())):
             continue
         for_ = hold.get(u, u)                    # a stand-in builds for the one he stands in for
@@ -449,6 +453,29 @@ def storing(static, board, goal, shown):
     return out
 
 
+def pan_tip(static, board, goal, spare):
+    """[(what, why)]: the emblem that finishes a trait step on my board, and in the comp if I have
+    one, from a component nobody needs. On somebody who stays, not on the carry: his places are for items."""
+    ch, best = static["champions"], None
+    ids, stay = [b["id"] for b in board], [u["id"] for u in goal["units"]] if goal else []
+    many = lambda t, team: sum(t in ch[u]["traits"] for u in team)
+    for c in sorted(spare):
+        name = static["components"][c]["name"]
+        t = PAN.get(name)
+        if not spare[c] or t not in static["traits"]:
+            continue
+        steps = lineup.points(static, t)
+        n = many(t, ids)
+        now, later = (steps[min(15, k + 1)] - steps[min(15, k)] for k in (n, many(t, stay)))
+        who = [b for b in board if t not in ch[b["id"]]["traits"] and len(b["items"]) < 3 and not b["carry"] and (not stay or b["id"] in stay)]
+        if now <= .6 or not who:                 # a step only one champion reaches is no reason
+            continue
+        b = max(who, key=lambda b: (b["count"] >= 3, ch[b["id"]]["cost"], -len(b["items"]), b["id"]))
+        if best is None or now + later > best[0]:
+            best = now + later, (f"Build {t} Emblem on {ch[b['id']]['name']}", f"Frying Pan and {name}. That makes {n + 1} {t} on your board")
+    return [best[1]] if best else []
+
+
 def tool_tips(static, lying, board, goal, spare, idle):
     """[(what to do, why)] for the Reforger and duplicators on my item bench. A duplicator is
     for the copy that makes a star, on somebody who stays. idle: nothing can be built."""
@@ -462,6 +489,9 @@ def tool_tips(static, lying, board, goal, spare, idle):
                 one = f"one {name}" if spare[c] > 1 else f"the {name}"
                 out.append((f"Use the Reforger on {one}", f"Your carry's items don't need it. It turns into another component"))
             continue
+        if n == "Frying Pan":
+            out += pan_tip(static, board, goal, spare)
+            continue
         who = [b for b in board if ch[b["id"]]["cost"] <= TOOLS[n] and (b["id"] in stay or b["carry"])
                and any(b["count"] < need <= b["count"] + have[n] for need in (3, 9))]
         if who:
@@ -470,21 +500,24 @@ def tool_tips(static, lying, board, goal, spare, idle):
     return out
 
 
-def item_rows(static, board, goal, second, hold, stores, fights):
+def item_rows(static, board, goal, second, hold, stores, fights, picks={}):
     """Whose items to show: {"carry": [...], "tank": [...]}. Who fights and wears most comes first,
     everybody with items is in, and who is only planned comes last, marked later. goal: the comp
     I still plan for, or None. for: whose items he holds."""
     ch, out = static["champions"], {"carry": [], "tank": []}
     here = {b["id"] for b in board}
-    for b in sorted(board, key=lambda b: (bool(fights) and b["id"] not in fights, -len(b["items"]), not (b["carry"] or b["tank"]),
+    for b in sorted(board, key=lambda b: (b["id"] not in picks.values(), bool(fights) and b["id"] not in fights, -len(b["items"]), not (b["carry"] or b["tank"]),
                                           b["id"] not in second.values(), -ch[b["id"]]["cost"], b["id"])):
         job = "tank" if (b["role"] or ch[b["id"]]["role"]) == "tank" else "carry"
-        if b["items"] or b["carry"] or b["tank"] or b["id"] in second.values():
+        if b["items"] or b["carry"] or b["tank"] or b["id"] in second.values() or b["id"] in picks.values():
             out[job].append({"id": b["id"], "later": False, "for": stores.get(b["id"]) or (hold.get(b["id"]) if job == "carry" else None)})
     for u in sorted(goal["builds"], key=lambda u: u != goal["carry"]) if goal else ():
         job = "tank" if ch[u]["role"] == "tank" else "carry"
         if u not in here and not any(x["later"] for x in out[job]) and (u == goal["carry"] or job == "tank" and not any(len(b["items"]) > 1 and b["id"] in {x["id"] for x in out[job]} for b in board)):
             out[job].append({"id": u, "later": True, "for": None})
+    for job, u in picks.items():                 # my own choice shows also before he is here
+        if u not in here:
+            out[job] = [x for x in out[job] if not x["later"]] + [{"id": u, "later": True, "for": None}]
     return out
 
 
@@ -709,7 +742,25 @@ def comp_builds(static, m):
     return {u: now.get(u, b) if len(b) > 1 else b for u, b in m["builds"].items()}
 
 
-def rank_comps(static, owned, opponents, stage=2, bench=(), traits=None, items=(), pull=None):
+# Which comp strong players ended with from a board and components like mine (pro_path.py, 591 boards). In
+# picking the comp a player ended with it beat my own points by 4 to 7 per cent of cases. In 200
+# simulated matches it placed .22 worse (within chance), so it gets the lightest weight that helps
+PATH = 1
+
+
+def pro_way(game, rnd, owned):
+    """{comp: log probability, the least likely held at -8}"""
+    with game.lock:
+        on = sorted(u for u in (game.team or ()) if u in owned)
+        worn = [k for u in game.units.values() for k in u["items"]]
+        parts = Counter({k: v for k, v in (game.components or {}).items()})
+    for k in worn:
+        parts.update(k if len(k) == 2 else ())
+    lp = pro_path.logp(rnd or (2, 1), owned, on, parts, worn)
+    return {n: round(max(-8, v), 1) for n, v in lp.items()}
+
+
+def rank_comps(static, owned, opponents, stage=2, bench=(), traits=None, items=(), pull=None, path=None):
     """The pro sheet's comps ordered for this game: high tier, close to what
     I already have, and not being played by the people I scouted. What I have
     weighs more every stage, because switching late costs too much. Champions
@@ -734,6 +785,7 @@ def rank_comps(static, owned, opponents, stage=2, bench=(), traits=None, items=(
                            + .5 * sum(min(n, counts[t]) - 1 for t, n in traits.items()
                                       if n >= 2 and counts[t] >= 2 and t not in shared_traits))
         score += item_fit(static, m, items)
+        score += PATH * (path or {}).get(m["name"], 0)
         score += 1.2 / lineup.FIT * (pull or {}).get(m["name"], 0)     # as much against a tier as in lineup.directions
         if stage >= 4 and len(have) < 2:
             score -= 2                           # too late to start from nothing
@@ -752,7 +804,9 @@ def rank_comps(static, owned, opponents, stage=2, bench=(), traits=None, items=(
                 score -= 0.6
         score -= (min(same, 1) * 0.6 + max(0, same - 1) * 1.8) * (
             1.3 if static["plans"][m["name"]]["style"].startswith("reroll") else 1)
-        out.append({"name": m["name"], "tier": m["tier"], "place": place, **({"games": 0, "win": None, "top4": None, "changed": True} if m.get("changed") else pros.rates(static["pros"], m["name"])), "rivals": same, "carry": m["carry"], "core": m["units"],
+        style = static["plans"][m["name"]]["style"]
+        out.append({"name": m["name"], "roll": ROLL_LEVEL[style] if style.startswith("reroll") else None,
+                    "rollfor": static["plans"][m["name"]]["roll"] if style.startswith("reroll") else [], "tier": m["tier"], "place": place, **({"games": 0, "win": None, "top4": None, "changed": True} if m.get("changed") else pros.rates(static["pros"], m["name"])), "rivals": same, "carry": m["carry"], "core": m["units"],
                     "traits": rows[:4], "clash": clash, "score": round(score, 2),
                     "builds": comp_builds(static, m), "have": len(have),
                     "units": [{"id": u, "owned": u in owned} for u in m["units"]]})
@@ -1012,7 +1066,7 @@ def steady_picks(game, board, units):
     with game.lock:
         shown = {}
         for b in board:
-            why = (game.goal, b["carry"], b["tank"], tuple(b["items"]), b["role"])
+            why = (game.goal, b["carry"], b["tank"], tuple(b["items"]), b["role"], b["id"] in game.main.values())
             old = game.picks.get(b["id"])
             shown[b["id"]] = old if old and old[0] == why else (why, units.get(b["id"], []))
             units[b["id"]] = shown[b["id"]][1]
@@ -1084,7 +1138,10 @@ def steady_way(game, ways, rnd, owned=(), took=0, have=None):
         back = top["name"] == w["before"] and rounds(rnd) - rounds(w["round"]) < 6
         told = w.get("lock") == w["name"]        # I said to lock it in, so only something much better changes that
         need = LEAD[1] if told else 0 if w.get("fresh") and w["fresh"] == rnd else LEAD[1] if again or back else LEAD[0]
-        pick = top if lead >= need and now - w["wait"][1] > (3 if lead >= LEAD[1] else 10) else old
+        pick = top if lead >= need and now - w["wait"][1] > (8 if lead >= LEAD[1] else 15) else old     # while I roll, a board lasts a few seconds
+    # From stage 3 on, a comp I have one champion of makes way for one I have two or more of
+    if pick is not top and rnd and rnd >= (3, 1) and (have or {}).get(pick["name"], 2) < 2 <= (have or {}).get(top["name"], 0):
+        pick = top
     if pick["name"] != w["name"]:
         w.update(before=w["name"], since=now, round=rnd, name=pick["name"], wait=None, fresh=None)
     w["last"] = pick
@@ -1112,6 +1169,7 @@ def choice(static, game, comps, rnd, owned, took, items, loose, components, scou
     reroll = static["plans"][c["name"]]["style"].startswith("reroll")
     ripe = rnd and (rnd >= (4, 1) or rnd >= (3, 2) and reroll and owned.get(c["carry"], 0) >= COPIES) and sum(u in owned for u in c["core"]) >= OWNED
     sure = ripe and w["name"] == c["name"] and lead >= SURE and rounds(rnd) - rounds(w["round"]) >= HELD
+    sure = sure or c["name"] == suits.made(took)     # a carry augment decides it at once
     if sure or w.get("lock") != c["name"]:       # once said it stays as long as the comp does
         w["lock"] = c["name"] if sure else None
     why, n = [], c["rivals"]
@@ -1178,8 +1236,10 @@ def core_traits(static, field, comp):
 def way_comp(d, listed, owned):
     """A direction in the form of a comp: its name, roles and plan, with the
     champions it has in my hands."""
-    units = [{"id": u, "owned": u in owned} for u in d["team"]]
-    return {**listed[d["comp"]], "units": units, "have": sum(u["owned"] for u in units), "fit": d["score"]}
+    core = {u["id"] for u in listed[d["comp"]]["units"]}
+    units = [{"id": u, "owned": u in owned, "standin": u not in core} for u in d["team"]]
+    # "how many of this comp do I have": a stand-in isn't one of it
+    return {**listed[d["comp"]], "units": units, "have": sum(u["owned"] and not u["standin"] for u in units), "fit": d["score"]}
 
 
 def steady_board(game, new, now, scene, static):
@@ -1191,6 +1251,8 @@ def steady_board(game, new, now, scene, static):
     look, since = game.seats_try
     if old is not None and set(old["team"]) & set(old["mine"]) - set(new["field"]) and any(shop) and look and not look[0] and now - since > 2 and game.has_place(now):
         old = None                               # no fight, as a place is free, and my bench is empty: he is gone, sold perhaps
+    if old is not None and old.get("given") and new.get("given") and old["given"][0] != new["given"][0]:
+        old = None                               # another comp is suggested now: its buy tips don't stay
     # No word about moves for the moment, though nothing changed: the picture of the board
     # stays, only the tip to do it is gone
     pays = old is not None and sum(cost[b["id"]] * b["n"] for b in old["buy"]) <= (new.get("purse") or 0)
@@ -1290,12 +1352,14 @@ def view(static, game, watcher):
         tank_items = {"VN", "TG", "RV", "GG", "VG", "VV", "NN", "NG", "TV", "VL"}
         used = [k for u in game.units.values() for k in u["items"] if k not in tank_items]
         streak, collab, locked = game.streak, game.collab, game.locked
+        picks = dict(game.main)                  # the main carry and tank I chose myself
         now_at = (game.for_sale(), game.stage, level, game.xp, game.gold, game.health)
         waiting = [k for k in game.bench_try or () if k in static["items"]]
     boards = [o["traits"] for o in opponents if o["traits"] and not o["dead"]]
-    drawn = suits.pull(static, took, lineup.FIT)
+    drawn, made = suits.pull(static, took, lineup.FIT), suits.made(took)
+    path = pro_way(game, now_at[1], owned) if owned else {}
     comps_open = rank_comps(static, owned, opponents,
-                            now_at[1][0] if now_at[1] else 2, bench, mine, used, drawn)
+                            now_at[1][0] if now_at[1] else 2, bench, mine, used, drawn, path)
     # The best team to go for from here. Nothing is held on to: stars, items and
     # copies I have are what keep a direction ahead, not that it was shown before
     rivals = Counter(u for o in opponents if not o["dead"] for u in o["units"])
@@ -1312,14 +1376,19 @@ def view(static, game, watcher):
     elif level and len(owned) >= 3:
         size = min(9, max(level + 1, 8)) + rules.get("room", 0)
         # where I am heading stays among the ones weighed
-        weighed = near[:10] + [c for c in near[10:] if c["name"] in (game.way["name"], locked)]
+        weighed = near[:10] + [c for c in near[10:] if c["name"] in (game.way["name"], locked)
+                               # nor the one a carry augment is for, nor one whose carry I have upgraded or given items
+                               or c["name"] == made
+                               or owned.get(c["carry"], 0) >= 3 or game.units.get(c["carry"], {}).get("items")]
         ways = game.ways(json.dumps([
             sorted((k, n) for k, n in owned.items() if k not in game.doubt), size,
             sorted((k, u["items"]) for k, u in game.units.items() if u["items"] and k in owned),
-            [c["name"] for c in weighed], sorted(rivals.items()), sorted(collab or ()), now_at[1][0] if now_at[1] else 2, drawn,
+            [c["name"] for c in weighed], sorted(rivals.items()), sorted(collab or ()), now_at[1][0] if now_at[1] else 2,
+            {c["name"]: round(drawn.get(c["name"], 0) + PATH * path.get(c["name"], 0), 1) for c in weighed},
             static["pros"]["date"] + str(static["pros"]["live"])]))
         if ways:
-            first = steady_way(game, ways, now_at[1], owned, len(took), {c["name"]: c["have"] for c in comps_open})
+            first = next((d for d in ways if d["name"] == made), None) or steady_way(
+                game, ways, now_at[1], owned, len(took), {c["name"]: c["have"] for c in comps_open})
             listed = {c["name"]: c for c in comps_open}
             # Stand-ins only in the one I'm playing. Another comp shows its own champions,
             # or "8 of 9 owned" would mean my board and not that comp
@@ -1327,13 +1396,23 @@ def view(static, game, watcher):
                 {**listed[d["comp"]], "fit": d["score"]} for d in ways if d is not first]
             shown = {c["name"] for c in ahead}
             comps_open = ahead + [c for c in comps_open if c["name"] not in shown]
+    if made and not chosen:
+        comps_open = sorted(comps_open, key=lambda c: c["name"] != made)
+        if game.way["name"] != made:
+            game.way.update(before=game.way["name"], name=made, since=time.time(), round=now_at[1], wait=None, last=None, lock=None)
     if chosen:
         # Locked in stays exactly that comp. What fits better is only mentioned
         better = fits_better(game, comps_open, locked, owned, now_at[1])
         comps_open = [chosen] + [c for c in comps_open if c["name"] != locked]
-    early = not chosen and comps_open[0]["have"] < 3               # nothing decided: show what is open
+    decided = chosen or comps_open[0]["name"] == made
+    early = not decided and comps_open[0]["have"] < 3              # nothing decided: show what is open
     game.goal = comps_open[0]["name"]
     pick = None if chosen else choice(static, game, comps_open, now_at[1], owned, took, used, waiting, comps, len(boards))
+    picked = set(picks.values())
+    if picks:                                    # my own carry and tank take their places in the comp I build for
+        top = comps_open[0]
+        comps_open[0] = {**top, "carry": picks.get("carry", top["carry"]),
+                         "builds": {**top["builds"], **{u: full_build(static, top, u) for u in picked}}}
     banned = shredders(static, comps_open[0], chosen)
     static = without(static, banned)
     full = lambda u, ks: list(dict.fromkeys([k for k in ks if k not in banned] + (
@@ -1341,7 +1420,7 @@ def view(static, game, watcher):
         if len(ks) > 1 and static["champions"][u]["role"] == "tank" and set(ks) & banned else [])))[:len(ks)]
     comps_open[0] = {**comps_open[0], "builds": {u: full(u, ks) for u, ks in comps_open[0]["builds"].items()}}
     builds = {**static["best"], **static["pros"]["builds"]}
-    if chosen or comps_open[0]["have"] >= 2:               # heading for this comp: use its roles
+    if decided or comps_open[0]["have"] >= 2:              # heading for this comp: use its roles
         goal = comps_open[0]
         builds.update(goal["builds"])
         ids = {b["id"] for b in board}
@@ -1360,7 +1439,7 @@ def view(static, game, watcher):
                 b["tank"] = b["id"] == tank
     # Nobody but one holds the end-game carry's items until he comes: whoever wears most of them,
     # else the same as before. Without that every new 2-star became the holder
-    aim, first = chosen or comps_open[0]["have"] >= 3, comps_open[0]["carry"]
+    aim, first = decided or comps_open[0]["have"] >= 3 or "carry" in picks, comps_open[0]["carry"]
     if aim and first not in {b["id"] for b in board} and not any(b["chosen"] for b in board):
         kind, before = static["champions"][first]["role"][:2], game.__dict__.get("holder")
         his = lambda b: sum(likes(static, first).get(k, 0) >= OFTEN for k in b["items"])
@@ -1377,6 +1456,10 @@ def view(static, game, watcher):
         top = max(solid, key=lambda b: (b["id"] == game.tank_now, static["champions"][b["id"]]["cost"]))
         for b in board:
             b["tank"] = b is top
+    for job, u in picks.items():                 # what I chose beats everything worked out above
+        if any(b["id"] == u for b in board):
+            for b in board:
+                b[job] = b["id"] == u
     taken = Counter(t for b in boards for t in main_traits(static, b))
     now = time.time()
     limit = (room or 9) + 1
@@ -1391,7 +1474,7 @@ def view(static, game, watcher):
     # Little health left or late in the game: whoever hasn't come by now is not planned for
     ending = bool(now_at[1]) and now_at[1] >= (4, 1) and ((now_at[5] or 100) <= LAST or now_at[1] >= (5, 5))
     here = {b["id"] for b in board}
-    if chosen or comps_open[0]["have"] >= 3:     # build only for this comp's item holders
+    if decided or comps_open[0]["have"] >= 3:    # build only for this comp's item holders
         builds = dict(comps_open[0]["builds"])
         # Without the comp's own carry or tank, whoever does that job now gets theirs.
         # In a locked comp a stand-in carry only holds the comp carry's items
@@ -1400,8 +1483,9 @@ def view(static, game, watcher):
                 continue
             if (b["carry"] or b["tank"]) and b["id"] not in builds and b["id"] in static["pros"]["builds"]:
                 builds[b["id"]] = static["pros"]["builds"][b["id"]]
+    builds.update({u: comps_open[0]["builds"][u] for u in picked})
     builds = augments_.item_first(static, builds, board)
-    hold = {} if ending else holders(static, board, builds, comps_open[0])
+    hold = {} if ending else {b: u for b, u in holders(static, board, builds, comps_open[0]).items() if b not in picked}
     game.holder = next(((first, b) for b, u in hold.items() if u == first), game.__dict__.get("holder"))
     # A stand-in tank wears its own items, a stand-in carry holds the carry's
     builds.update({b: static["best"].get(b) if static["champions"][u]["role"] == "tank" and b in static["best"]
@@ -1421,7 +1505,7 @@ def view(static, game, watcher):
     move = None
     if lead:
         wears, listed = lead["items"], comps_open[0]["builds"].get(first, ())
-        if chosen and lead["id"] == first and len(wears) < 3 and "LL" not in wears and first not in skip and now_at[1] and len(wears) + (first in game.badges) < 3:
+        if (chosen or "carry" in picks) and lead["id"] == first and len(wears) < 3 and "LL" not in wears and first not in skip and now_at[1] and len(wears) + (first in game.badges) < 3:
             # The end-game carry is here: what somebody without a build of his own wore for him goes over
             for b in sorted(board, key=lambda b: -len(b["items"])):
                 on = [k for k in b["items"] if k not in wears and k != "LL" and (k in listed or likes(static, first).get(k, 0) >= OFTEN)]
@@ -1457,7 +1541,7 @@ def view(static, game, watcher):
         result["plan"] = [p for p in result["plan"] if p.get("for") or lead and p["unit"] == lead["id"] or p["unit"] not in second.values() or not need & set(p["item"])]
     # With a comp to head for, somebody who won't be in it gets items only as my main tank or for
     # somebody who comes later
-    ends = set(hold) | {b["id"] for b in board if b["tank"] or b["carry"] and not chosen} | ({u["id"] for u in comps_open[0]["units"]} if aim else set(second.values()))
+    ends = set(hold) | picked | {b["id"] for b in board if b["tank"] or b["carry"] and not chosen} | ({u["id"] for u in comps_open[0]["units"]} if aim else set(second.values()))
     result["plan"] = [p for p in result["plan"] if p.get("for") or p["unit"] in ends]
     # Somebody I only guess from my traits gets no item tip
     result["plan"] = [p for p in result["plan"] if p["unit"] not in game.leaving and not game.units.get(p["unit"], {}).get("auto")]
@@ -1465,7 +1549,7 @@ def view(static, game, watcher):
     with game.lock:
         fights = (game.team or set()) | game.there if game.faced is not None else None
         # Named nowhere for a moment: a tip that already stands there stays
-        blurred = {p["unit"] for p in (game.build_shown or (0, ()))[1] if p["unit"] in game.units and p["unit"] not in game.sees}
+        blurred = {p["unit"] for p in (game.build_shown or (0, ()))[1] if p["unit"] in game.units and (p["unit"] not in game.sees or not game.team)}      # his spare on the bench has a name, he on a glowing hex may not
         tired = {k for k, r in game.build_since.items() if now_at[1] and rounds(now_at[1]) - r >= 3}
     # Built a moment ago and not seen on him yet: that slot is taken
     slots = {b["id"]: len(b["items"]) + (b["id"] in game.badges) + sum(u == b["id"] and i not in b["items"] for u, i in made) for b in board}
@@ -1494,7 +1578,7 @@ def view(static, game, watcher):
     # Whoever carries now without a place in the comps I head for: only an item that a carry of theirs takes over
     if not ending and board and (now_at[1] or (0, 0)) < (4, 1):
         heads = comps_open[:1] if chosen else comps_open[:3]
-        stay = {u["id"] for c in heads for u in c["units"]}
+        stay = {u["id"] for c in heads for u in c["units"]} | picked
         heir = lambda k: next((c["carry"] for c in heads if likes(static, c["carry"]).get(k, 0) >= OFTEN), None)
         for p in result["plan"]:
             if not p.get("for") and p["unit"] not in stay and not any(b["id"] == p["unit"] and b["tank"] for b in board):
@@ -1504,7 +1588,7 @@ def view(static, game, watcher):
     if move:                                     # what he gets from somebody else isn't built a second time
         result["plan"] = [p for p in result["plan"] if p["unit"] != first or p["item"] not in move["items"]]
     # The end-game carry is here with a place free: what pros give him goes on nobody else first
-    if chosen and lead and lead["id"] == first and "LL" not in wears and (not fights or first in fights | blurred):
+    if (chosen or "carry" in picks) and lead and lead["id"] == first and "LL" not in wears and (not fights or first in fights | blurred):
         free = 3 - max(len(wears) + (first in game.badges), slots.get(first, 0)) - sum(p["unit"] == first for p in result["plan"])
         for p in result["plan"]:
             if free > 0 and p["unit"] != first and likes(static, first).get(p["item"], 0) >= OFTEN and p["item"] not in {
@@ -1512,7 +1596,7 @@ def view(static, game, watcher):
                 p["unit"], free = first, free - 1
                 p.pop("for", None)
     result["plan"] = steady_build(game, [p for p in result["plan"] if may(p)], board, comps,
-                                  (tuple(sorted(comps.items())), now_at[1], locked, bool(chosen and lead and lead["id"] == first and first in (fights or {first}))), may)
+                                  (tuple(sorted(comps.items())), now_at[1], (locked, *sorted(picks.items())), bool(chosen and lead and lead["id"] == first and first in (fights or {first}))), may)
     used = Counter()                             # never more than three in all
     for p in list(result["plan"]):
         used[p["unit"]] += 1
@@ -1561,7 +1645,7 @@ def view(static, game, watcher):
     result["holds"] = hold
     tools = tool_tips(static, game.bench_try or (), board, comps_open[0] if aim else None,
                       beyond(comps, waits), not result["plan"] and now - game.__dict__.get("lying_at", 0) > 5 and not (now_at[1] and now_at[1][1] == 7))
-    result["rows"] = item_rows(static, board, comps_open[0] if aim and not ending else None, second, hold, result["stores"], fights)
+    result["rows"] = item_rows(static, board, comps_open[0] if aim and not ending else None, second, hold, result["stores"], fights, picks)
     steady_picks(game, board, result["units"])
     # The row of items and the tip are one plan: what the tip builds takes a place in the row
     for b in board:
@@ -1681,6 +1765,9 @@ def view(static, game, watcher):
             if len(stay) < len(ready["buy"]) and not full:
                 ready.update(ready["own"])       # then somebody from the bench takes that spot
             ready["buy"], ready["quiet"] = stay, "full" if full else "bench"
+        if len(game.seats or ()) >= 9 and (full or len(game.team or ()) >= (level or 99)) and not ready["sell"]:
+            # The game refuses whoever doesn't finish a star while every place on the bench is taken
+            ready["buy"] = [b for b in ready["buy"] if b["why"].startswith("makes")]
         if game.stale(now):
             # Nor is a buy for a free spot, while somebody on the bench could take it
             ready.update(put=[], out=[], sell=[], spare=[], exact=False, dark=0, held=True,
@@ -1738,7 +1825,16 @@ def view(static, game, watcher):
         game.carousel_tip = now_at[1][0], want["component"]
         want = {"component": want["name"], "why": want["why"], "else": [x["name"] for x in parts_liked if x is not want and x["score"] > .4 * want["score"]][:2]}
     if ready:                                    # the buy that matters most first: a missed one costs most
-        ready["buy"] = sorted(ready["buy"], key=lambda b: 0 if b["why"].startswith("makes") else 1 if b["why"].startswith(("a key", "another")) else 2)
+        # Main carry and main tank first, then the second ones, the rest last. A cheap star early saves health
+        lead = comps_open[0]
+        front = {lead["carry"], *(b["id"] for b in board if b["carry"] or b["tank"]),
+                 *sorted((u["id"] for u in lead["units"] if static["champions"][u["id"]]["role"] == "tank"),
+                         key=lambda u: -static["champions"][u]["cost"])[:1]}
+        early_ = not now_at[1] or now_at[1][0] <= 3
+        ready["buy"] = sorted(ready["buy"], key=lambda b: (
+            0 if b["id"] in front or early_ and b["why"].startswith("makes") and static["champions"][b["id"]]["cost"] <= 2
+            else 1 if b["id"] in second.values() else 2,
+            0 if b["why"].startswith("makes") else 1 if b["why"].startswith(("a key", "another")) else 2))
     play = coach(static["champions"], comps_open[0], static["plans"].get(comps_open[0]["name"])
                  or own_plan(static, comps_open[0]), owned,
                  [b["id"] for b in sorted(board, key=lambda b: (not b["carry"], not b["tank"]))],
@@ -1764,7 +1860,7 @@ def view(static, game, watcher):
         "status": watcher.status, "reading": watcher.reading, "windows": watcher.windows,
         "owner": owner, "seen": seen, "board": board, "components": comps,
         "myTraits": active_traits(static, mine), "comps": comps_open, "scouted": len(boards),
-        "ready": ready, "locked": chosen and locked, "better": better, "choice": pick, "before": not chosen and game.way["before"] if now - game.way["since"] < 30 else None, "rivals": dict(rivals), "augments": augments, "artifacts": {u: a for u, a in artifacts.items() if a},
+        "ready": ready, "main": picks, "locked": chosen and locked, "better": better, "choice": pick, "before": not chosen and game.way["before"] if now - game.way["since"] < 30 else None, "rivals": dict(rivals), "augments": augments, "artifacts": {u: a for u, a in artifacts.items() if a},
         "opponents": [{"name": o["name"], "next": o["next"], "dead": o["dead"],
                        "age": int((now - o["seen"]) / 60) if o["seen"] else None,
                        "units": o["units"], "like": looks_like(static, o["units"]),
@@ -1784,11 +1880,13 @@ def act(static, game, watcher, a):
         elif do == "remove":
             game.units.pop(uid, None)
             game.removed.add(uid)
-        elif do == "carry" and uid in game.units:
-            on = not game.units[uid]["carry"]
-            for u in game.units.values():
-                u["carry"] = None
-            game.units[uid]["carry"] = on or None
+        elif do == "main" and uid in static["champions"]:     # my main carry or tank, a second click undoes it
+            role = game.units.get(uid, {}).get("role") or static["champions"][uid]["role"]
+            job = "tank" if role == "tank" else "carry"
+            if game.main.get(job) == uid:
+                del game.main[job]
+            else:
+                game.main[job] = uid
         elif do == "component" and a.get("c") in COMPONENTS:
             c = a["c"]
             game.components[c] = max(0, min(12, game.components.get(c, 0) + (
@@ -1812,9 +1910,9 @@ def act(static, game, watcher, a):
         elif do == "lock":
             known = {c["name"] for c in (game.__dict__.get("ready_for") or static)["meta"]}     # those of an augment too
             game.locked = a["name"] if a.get("name") in known and a["name"] != game.locked else None
-            if game.locked:                      # the newest click counts, not an older "Make carry"
-                for u in game.units.values():
-                    u["carry"] = None
+            if game.locked:                      # the newest click counts: a choice from outside this comp goes
+                units = {u for c in (game.__dict__.get("ready_for") or static)["meta"] if c["name"] == game.locked for u in c["units"]}
+                game.main = {job: u for job, u in game.main.items() if u in units}
         elif do == "mine":                       # "the board on screen is mine"
             wrong = game.owner
             if wrong != "me":

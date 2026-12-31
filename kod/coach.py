@@ -214,14 +214,15 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
                 if less > 0:                     # so that it doesn't look like a mistake
                     only = all(b["why"].startswith(("another", "part of")) for b in ready["buy"])
                     why.append(f"costs {less} interest, but " + ("brings the next star closer" if only else "a stronger board is worth it"))
-            add(f"Buy {names([b['id'] for b in ready['buy']])}", ". ".join(w[0].upper() + w[1:] for w in why))
+            later = bool(ready.get("team")) and not any(b["id"] in ready["team"] for b in ready["buy"])     # none of them plays now
+            add(f"Buy {names([b['id'] for b in ready['buy']])}" + (" for later" if later else ""), ". ".join(w[0].upper() + w[1:] for w in why))
             buy = [b["id"] for b in ready["buy"]]
         offered, shop = shop, []                 # said all there is to say about it
         # Sell when the gold does something now: more interest, or the bench is full
         if ready.get("sell") and rnd and rnd[0] >= 2 and ready["exact"]:
             extra, rest = ready["gold"], ready["left"]
             who = names([(f"{x['n']} " if x["n"] > 1 else "") + ("" if x["all"] else "spare ") + x["id"] for x in ready["sell"]])
-            if ready["sell_why"] == "interest":
+            if ready["sell_why"] == "interest" and top:
                 sell = f"Sell {who}", (f"{rest} + {extra} gold is {rest + extra}, so interest goes up to {min(top // 10, (rest + extra) // 10)} gold a round. "
                                        "Your best board doesn't need " + ("them" if len(ready["sell"]) > 1 or ready["sell"][0]["n"] > 1 else "it"))
             elif rnd[0] >= 4 or sum(owned[u] for u in owned if u not in ready["field"]) >= 6:
@@ -318,6 +319,8 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             floor = max(0, 30 - (cost or 0))     # have 30 gold, then level
         elif level == 6:
             floor = 30 if rnd < (4, 1) else 20
+        elif level == 7 and rnd >= (5, 1) and not reroll:
+            floor = 20 if health is None or health > HEALTHY else 10      # stage 5 on level 7 is late: no more waiting for a full purse
         else:
             floor = 35
         if race:

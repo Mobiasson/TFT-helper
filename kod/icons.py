@@ -89,6 +89,9 @@ class Icons:
             if inner(slot, .2).mean() < 12:
                 out.append(None)
                 continue
+            if inner(slot, .2).std() < 8:          # one flat colour is no item: something lies over the window
+                out.append("?")
+                continue
             tries = []
             for dy in range(-shift, shift + 1):
                 for dx in range(-shift, shift + 1):

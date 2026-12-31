@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 venv/
 *.log
+riot_data.json
+# Local try-outs and screenshots
+/Test-*.bat
+*.png

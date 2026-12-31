@@ -79,6 +79,12 @@ LEAST = 2.0                # a weak comp with an augment that at least two sourc
 #                            pros' results with it are mostly from matches without that augment. As for augments.apply
 
 
+def made(took):
+    """The comp of the augment that made a champion the carry, or None. It isn't one direction
+    among others: the augment does nothing anywhere else."""
+    return next((augments.HEROES[augments.base(n)][0] for n in took if augments.base(n) in augments.HEROES), None)
+
+
 def about_trait(static, name):
     """The traits an augment is about: its emblem, or whom it makes stronger."""
     e = augments.effect(name)
