@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TFT Item Helper</title>
+<style>
+:root{--bg:#10141a;--card:#1a2029;--tile:#252d38;--line:#2c3541;--text:#f0f2f5;--dim:#a7b1be;--gold:#f0c56b;--good:#6fd09b;--bad:#f49a86}
+*{box-sizing:border-box}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,summary{font:inherit;color:inherit}
+button{background:var(--tile);border:0;border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover{background:#303a47}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;height:40px;padding:2px 16px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:none}#dot.on{background:var(--good)}.rv{position:relative;display:inline-block;line-height:0}.rv b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font:700 12px/18px system-ui;text-align:center}
+#status{flex:1}#rec:not([hidden]){display:flex;align-items:center;gap:6px;font-size:13px}#rec i{width:8px;height:8px;border-radius:50%;background:#e5604d}
+html{scrollbar-width:thin;scrollbar-color:var(--line) var(--bg)}main{padding:0 12px 12px;max-width:640px;margin:auto}main,.tab{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}[hidden]{display:none!important}main.scouting #lobby{order:-1}main.scouting #scout{order:-2}#mine{padding:4px 10px}
+section{background:var(--card);border-radius:12px;padding:8px 14px;min-width:0}
+h2{font-size:18px;line-height:1.3;margin:0 0 12px;font-weight:600}h3{font-size:16px;margin:0;font-weight:600}
+.dim{color:var(--dim)}.good{color:var(--good)}.bad{color:var(--bad)}
+.row{display:flex;gap:10px;align-items:center}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+img{width:36px;height:36px;border-radius:7px;background:var(--tile);object-fit:cover;flex:none}
+.title{font-size:23px;line-height:1.2;font-weight:650;margin:0 0 4px}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px 6px;margin-top:14px}
+.champ{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;line-height:1.2;text-align:center;color:var(--dim)}
+.champ img{width:46px;height:46px;opacity:.5}
+.champ.own{color:var(--text)}.champ.own img{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--good)}
+.big{padding:14px 0;border-top:1px solid var(--line)}.big:first-child{padding-top:0;border:0}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.it{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;text-align:center;font-size:13px;line-height:1.25}
+.it.held{box-shadow:inset 0 0 0 2px var(--good)}.it img{width:40px;height:40px}
+details>summary{cursor:pointer;color:var(--dim);padding:5px 0}details>summary:hover{color:var(--text)}
+.player>summary{display:flex;gap:12px;padding:9px 0;align-items:baseline;border-top:1px solid var(--line);color:var(--text)}
+.player:first-child>summary{border:0}
+.who{width:112px;flex:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inner{padding:0 0 12px}.out{opacity:.5}
+.on,.on:hover{color:#1b1505;background:var(--gold)}
+#status.warn{color:var(--bad);font-weight:600;font-size:14px;line-height:1.2}#play{box-shadow:inset 0 0 0 2px var(--gold)}#play h2{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}#play h2 span{font-size:14px;font-weight:400;color:var(--dim)}
+#steps{list-style:none;margin:0;padding:0;display:grid;gap:7px}#steps li:first-child .do{font-size:20px;line-height:1.25;color:var(--gold)}.do{font-weight:600;font-size:16px}#steps li.urgent{background:#4a1f1c;border-left:5px solid var(--bad);border-radius:6px;padding:8px 10px}#steps li.urgent .do{color:#fff;font-size:22px}#steps li.urgent .dim{color:var(--text)}
+.ahead{display:grid;grid-template-columns:44px 1fr;gap:5px 10px;margin:8px 0 0}.ahead dt{font-weight:600}.ahead dd{margin:0;color:var(--dim)}
+.c{position:relative;padding:4px}.c b{position:absolute;right:-4px;top:-6px;background:var(--gold);color:#1b1505;border-radius:9px;padding:0 6px;font-size:12px}
+input{width:100%;background:var(--tile);border:0;border-radius:8px;padding:9px 12px}
+.block{margin-top:20px}
+.line{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin-top:9px}
+.line img{width:100%;height:auto;aspect-ratio:1;max-width:46px;opacity:.38}.line img.own{opacity:1;box-shadow:0 0 0 2px var(--good)}
+.build{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;margin-top:10px}
+.build>div{display:flex;flex-direction:column;justify-content:center;font-weight:600;overflow-wrap:anywhere;line-height:1.25}.build>div span{font-weight:400}
+.build .it{padding:7px 1px;gap:4px;font-size:11.5px;letter-spacing:-.1px;min-width:0}.build .it img{width:32px;height:32px}
+#items{display:grid;gap:10px 16px}#items.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.unit{display:grid;grid-template-columns:42px 1px repeat(3,42px) repeat(2,34px);gap:12px;align-items:center}.unit::after{content:"";grid-area:1/2;width:1px;height:34px;background:var(--line)}
+.unit img{width:42px;height:42px;display:block}.unit>img{border-radius:50%}.unit.gone>img{opacity:.4}
+.slot{position:relative;padding:0;background:none;border-radius:8px}.slot:nth-of-type(1){grid-column:3}.slot.held img{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--good)}
+.art{width:34px;height:34px;display:block;border-radius:50%;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--gold)}.unit>.art{width:34px;height:34px}
+.tick{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:var(--good);color:#0c1a12;font-size:13px;line-height:20px;font-weight:700;text-align:center}
+.two .unit{grid-template-columns:34px repeat(3,30px) 22px;gap:7px}.two .unit::after{display:none}.two .unit img{width:30px;height:30px}.two .unit>img{width:34px;height:34px}.two .slot:nth-of-type(1){grid-column:2}.two .slot.held img{box-shadow:0 0 0 2px var(--good)}.two .unit>.art{grid-column:5!important;width:22px;height:22px;box-shadow:0 0 0 2px var(--gold)}.two .art+.art{display:none}.two .tick{width:15px;height:15px;font-size:10px;line-height:15px;right:-5px;bottom:-5px}
+.two .left{grid-column:1}.two .right{grid-column:2}.unit>.later{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:6px;min-width:0;margin-top:-3px;font-size:14px;color:var(--gold)}.unit>.later img{width:24px;height:24px;flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--gold);margin-left:2px}#items{align-items:start}
+@media(max-width:410px){.two .left,.two .right{grid-column:1}#items.two{grid-template-columns:minmax(0,1fr)}.unit{gap:8px;grid-template-columns:42px 1px repeat(3,42px) 34px}.art+.art{display:none}}
+@media(max-width:330px){.art{display:none}}
+.now{display:flex;flex-wrap:wrap;gap:12px 7px;margin:9px 0 3px}.now div{position:relative}.now img{width:var(--w,40px);height:var(--w,40px);display:block}
+.now .put img{box-shadow:0 0 0 3px var(--good)}.now .buy img{box-shadow:0 0 0 3px var(--gold)}.now .put::after,.now .buy::after{content:"Add";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:var(--good);color:#0c1a12;border-radius:7px;padding:0 6px;font:700 11px/15px system-ui;white-space:nowrap}.now .buy::after{content:"Buy";background:var(--gold);color:#1b1505}
+.now .dark{width:var(--w,40px);height:var(--w,40px);line-height:var(--w,40px);border-radius:50%;text-align:center;box-shadow:inset 0 0 0 2px;opacity:.45;font-weight:700}
+.now .out img{opacity:.35;filter:grayscale(1)}.now .out::after{content:"";position:absolute;left:3px;right:3px;top:calc(50% - 1px);height:3px;background:var(--bad);transform:rotate(-45deg)}
+.now+.why{margin-top:11px}.why{font-size:14px;opacity:.8}.sell{margin-top:9px;gap:6px;align-items:center}.sell img{width:28px;height:28px}
+.key{font-weight:600}.key.g{color:var(--good)}.key.b{color:var(--gold)}.key.o{color:var(--bad)}
+.do img{width:24px;height:24px;border-radius:5px;vertical-align:-5px;margin-right:5px}
+.alt{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);margin-top:7px;padding-top:7px;line-height:1.3}.alt .dim{font-size:13.5px}.lock{flex:none;min-width:76px}
+.small{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.small img{width:28px;height:28px;max-width:none;border-radius:5px;opacity:.38}.small img.own{opacity:1;box-shadow:0 0 0 2px var(--good)}.small img.seen{opacity:1}.small img.clash{opacity:1;box-shadow:0 0 0 2px var(--bad)}
+.p{padding:9px 0;border-top:1px solid var(--line)}.p:first-child{border:0;padding-top:0}#fix>summary,#fold>summary{padding:0;font-size:16px;font-weight:600;color:var(--text)}#many{font-weight:400}#others{position:relative}#fold>summary{line-height:24px}#seek{position:absolute;right:8px;top:5px;width:45%;padding:3px 10px}#hits{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}#others.seek #list{display:none}#fix>div,#fold>div{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.eight{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.eight img{width:100%;height:auto;aspect-ratio:1;display:block}
+.fact{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:3px 0}.fact>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#all .fact{grid-template-columns:130px minmax(0,1fr);padding:6px 0}
+.t{display:inline-block;background:var(--tile);border-radius:6px;padding:2px 8px;margin:0 6px 6px 0;color:var(--dim)}.t.act{color:var(--text);box-shadow:inset 0 0 0 1px var(--gold)}
+.champ.clash img{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--bad)}.champ.own:not(.clash) img{box-shadow:none}
+.option{padding:11px 0;border-top:1px solid var(--line)}.option:first-child{border:0;padding-top:0}
+.pro{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+/* Every part keeps its place and height: only what stands in it changes */
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.45em}
+#steps{gap:8px}#steps li,#steps li.urgent{height:66px;overflow:hidden;margin:0 -8px;padding:1px 8px}#steps li.urgent{padding-left:5px}#steps .top{display:flex;gap:12px;align-items:center;height:27px}#steps .do{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#steps li.urgent .do{font-size:20px}#steps .dim{line-height:18.5px;max-height:37px;overflow:hidden;font-size:14.5px}#steps .lock{padding:3px 12px}
+.aims{display:flex;gap:9px;flex:none;font-weight:600;font-size:14px}.aims span{display:flex;gap:4px;align-items:center}.aims img{width:24px;height:24px;border-radius:5px}
+.now{flex-wrap:nowrap;height:46px;gap:7px;margin-bottom:2px}#board .foot{display:flex;gap:12px;align-items:center;height:36px;margin-top:9px}#board .why{flex:1;min-width:0;margin:0;line-height:18px;max-height:36px;overflow:hidden}#board h3,#board .row>span{white-space:nowrap}#board .sell{margin:0;flex:none}
+#items.two{grid-auto-rows:32px;grid-template-rows:repeat(3,32px);gap:12px 16px;padding:12px 14px}.two .unit{position:relative;align-content:center}.two .unit>.later{position:absolute;left:21px;top:17px;margin:0;font-size:0;gap:0}.two .unit>.later b{display:none}.unit>.later img,.two .unit>.later img{width:20px;height:20px;margin:0}
+.reason{color:var(--dim)}#goal .alt{height:58px}#goal .alt .grow>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#goal .line{grid-template-columns:repeat(var(--n,9),minmax(0,46px));height:46px;align-items:center}#goal .head{height:36px}#goal h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#room .fact>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){#board>.row:first-child{font-size:12.5px;height:24px}#board .why{font-size:13px}#steps li,#steps li.urgent{height:84px}#steps .dim{max-height:55.5px}#steps li:first-child .do,#steps li.urgent .do{font-size:17px}}
+@media(max-width:410px){#items.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}.two .left{grid-column:1!important}.two .right{grid-column:2!important}.two .unit{grid-template-columns:30px repeat(3,24px)!important;gap:5px!important}.two .unit .slot img{width:24px!important;height:24px!important}.two .art{display:none!important}#goal .line{height:40px}}
+</style></head><body>
+<header><span id="dot"></span><span id="status" role="status">Starting…</span><span id="rec" class="dim" hidden><i></i>Recording</span><button id="mine" hidden>This is my board</button></header>
+<main>
+<section id="pick" hidden></section>
+<div id="now" class="tab"><section id="play"></section><section id="board"></section><section id="items"></section><section id="goal"></section><section id="room"></section></div>
+<div id="scout" class="tab" hidden><section id="them"></section></div>
+<section id="others"><details id="fold"><summary>Other comps <span class="dim" id="many"></span></summary><div id="list"></div></details><input id="seek" type="search" placeholder="Find a comp" aria-label="Find a comp by name, champion or trait" title="Name, champion or trait" autocomplete="off" spellcheck="false"><div id="hits" hidden></div></section>
+<section id="lobby"><h2>Other players</h2><div id="opps"></div></section>
+<section><details id="fix"><summary>Fix something or change settings</summary><div id="craft"><h2>What can I craft?</h2><div class="dim" style="margin-bottom:10px">Your item bench can't be read right now. Click the components you have, right-click removes one.</div><div class="eight" id="comps"></div><div id="plan" style="margin-top:10px"></div></div>
+<div><h2>My champions</h2><div id="units"></div><input id="q" style="margin-top:12px" placeholder="Add one it missed" aria-label="Champion name"><div class="row wrap" id="found" style="margin-top:8px"></div></div>
+<div><h2>Knocked out</h2><div class="dim" style="margin-bottom:10px">Noticed by itself. Click a player if it is wrong.</div><div class="row wrap" id="outs"></div></div>
+<div><h2>Match recordings</h2><div class="dim" style="margin-bottom:10px">Pictures of the TFT window and what the helper said, to find mistakes afterwards. They stay on your PC until you delete them.</div><div id="reccount" style="margin-bottom:10px"></div><div class="row wrap"><button id="recon"></button><button id="recopen">Open the folder</button></div></div>
+<div><h2>Not working right?</h2><div class="dim" id="seen" style="margin-bottom:10px"></div><div class="row wrap"><button id="reset">Start over</button><button id="rewin">Choose TFT window</button><button id="debug">Save a diagnostic</button></div><div class="dim" id="ver" style="margin-top:10px"></div></div></details></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);let D,V,last='',sigs={};const opened=new Set();
+function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.includes('-'))e.setAttribute(a,v);else e[a]=v}e.append(...k.filter(x=>x!=null));return e}
+const pic=o=>{const i=el('img',{alt:''});if(o.icon){i.onerror=()=>i.removeAttribute('src');i.src=o.icon}return i};
+const name=id=>D.champions[id].name,item=k=>D.items[k].name;
+const recipe=k=>[...k].map(c=>D.components[c].name).join(' + ');
+const main=(ts,n)=>{const a=ts.filter(t=>t.tier&&t.count>1);return(a.length?a:ts).slice(0,n).map(t=>t.count+' '+t.name).join(', ')};
+// a fold that stays open when the window updates
+const fold=(id,label,...kids)=>el('details',{open:opened.has(id),ontoggle:e=>{e.target.open?opened.add(id):opened.delete(id)}},el('summary',{},label),...kids);
+let acts=0;
+async function act(b){acts++;moved=0;try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(r.ok){V=await r.json();draw()}}catch(e){stopped()}}
+function stopped(){last='';$('dot').className=$('status').className='';$('status').textContent='The program has stopped. Open TFT-Item-Helper.bat again.'}
+
+// One page. The top follows the game, everything else is below it. Left alone, it goes back to the top by itself
+let touched=0,moved=0;
+function go(){const scout=!!(V&&V.reading&&V.owner!=='me'&&!V.unsure);if($('now').hidden&&!scout)sigs.play=sigs.board=sigs.goal='';$('now').hidden=scout;$('scout').hidden=!scout;document.querySelector('main').className=scout?'scouting':'';
+  $('mine').hidden=!(V&&V.reading&&(scout||V.unsure))}
+for(const e of['pointerdown','pointermove','keydown','wheel'])addEventListener(e,()=>touched=Date.now(),{passive:true});
+addEventListener('pointermove',()=>moved=Date.now(),{passive:true});
+setInterval(()=>{if(Date.now()-touched>45000&&(scrollY||$('fix').open||$('seek').value)){$('fix').open=false;$('seek').value='';drawHits();scrollTo(0,0)}},2000);go();
+// The other comps are folded away until opened, and stay the way they were left, also after a restart
+try{$('fold').open=localStorage.fold==='open'}catch(e){}
+$('fold').ontoggle=()=>{try{localStorage.fold=$('fold').open?'open':''}catch(e){}};
+// A list doesn't move while the mouse is on its way to a button in it
+const aiming=id=>Date.now()-moved<3000&&$(id).matches(':hover');
+
+function build(u,label){const picks=V.units[u.id]||[];
+  return el('div',{class:'build'},el('div',{},name(u.id),label?el('span',{class:'dim'},label+(later(u)?', holds for '+name(later(u)):'')):null),
+    ...u.items.map(k=>el('button',{class:'it held',title:'Built. Click to undo.','aria-label':item(k)+', built. Click to undo.',onclick:()=>act({do:'unitem',id:u.id,item:k})},pic(D.items[k]),item(k))),
+    !picks.length&&!u.items.length?el('span',{class:'dim',style:'grid-column:2/-1'},'No items here in the pro builds'):null,...picks.map(p=>el('button',{class:'it',title:recipe(p.item)+'\nClick when you have built it.',onclick:()=>act({do:'built',id:u.id,item:p.item})},pic(D.items[p.item]),item(p.item))))}
+// A champion other players hold gets their number in red
+const rival=(id,node)=>{const n=(V.rivals||{})[id];if(!n)return node;node.title+=', contested: '+n+(n>1?' others have it':' other has it');if(node.alt)node.alt=node.title;return el('span',{class:'rv'},node,el('b',{'aria-hidden':'true'},String(n)))};
+const line=c=>el('div',{class:'line'},...c.units.map(x=>{const i=pic(D.champions[x.id]);i.className=x.owned?'own':'';i.alt=i.title=name(x.id)+(x.owned?', you have it':D.champions[x.id].unlock?', has to be unlocked':', missing');return rival(x.id,i)}));
+
+const lock=c=>{const on=V.locked===c.name;return el('button',{class:'lock'+(on?' on':''),'aria-pressed':String(on),'aria-label':(on?'Unlock ':'Lock in ')+c.name,onclick:()=>{$('seek').value='';act({do:'lock',name:c.name})}},on?'Unlock':V.locked?'Switch':'Lock in')};
+// Counted from real pro games. Too few games: say so instead of guessing
+const odds=c=>c.changed?'No win rate: changed for your augment':!c.tier?'Your own mix, so no win rate':c.win==null?'Win rate: too few pro games ('+(c.games||0)+')':'Win rate '+c.win+'%, top 4 '+c.top4+'%';
+const counted=c=>c.win==null?'':'Pros finished 1st in '+c.win+'% and in the top 4 in '+c.top4+'% of '+c.games+' ranked games on this patch. Average place '+(c.place||0).toFixed(1);
+// The closest other comp, on one line: how it does, how much of it I have, and one click to go for it
+const short=c=>(c.win==null?'No reliable win rate':'Win rate '+c.win+'%')+', '+c.units.filter(u=>u.owned).length+' of '+c.units.length+' owned';
+const taken=c=>c.clash.length?el('span',{class:'bad',title:'Also played by '+c.clash.join(', ')},', '+c.clash.length+(c.clash.length>1?' rivals':' rival')):null;
+const alt=(c,why)=>el('div',{class:'alt'},el('div',{class:'grow'},why?el('div',{class:'key'+(/better/.test(why)?' b':' dim'),style:/better/.test(why)?'':'font-weight:400;font-size:13.5px'},why):null,el('b',{},c.name),el('span',{class:'dim',title:counted(c)},'  '+short(c),taken(c))),lock(c));
+function near(){const[c,...rest]=V.comps,real=rest.filter(x=>x.tier);if(V.locked)return real.filter(x=>x.name===V.better);
+  const fits=x=>V.early?x.have>0:x.fit!=null&&c.fit!=null&&x.fit>c.fit-2.5,rank=x=>(c.clash.length>1&&x.clash.length?2:0)+(fits(x)?0:1);
+  return real.map((x,i)=>[rank(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,1).map(x=>x[2])}
+// My augments that change the advice, on one line
+const took=()=>{const t=(V.took||[]).filter(a=>a.counts);return t.length?el('div',{class:'dim',title:t.filter(a=>a.says).map(a=>a.name+': '+a.says).join('\n')},'Counting your '+t.map(a=>a.name).join(', ')):''};
+const comp=n=>V.comps.find(c=>c.name===n);
+function drawGoal(){const h=!V.locked&&V.choice,c=h&&comp(h.name)||V.comps[0],b=h&&h.backup&&comp(h.backup),close=near(),next=V.comps.find(x=>x.tier&&x!==c),t=(V.took||[]).filter(a=>a.counts);
+  const go=c.tier?lock(c):null;if(go&&h&&h.lock)go.classList.add('on');
+  const say=[h?h.why.map(w=>w.text).join('. '):null,V.before?'Fits better now than '+V.before:null].filter(Boolean).join('. '),more=t.length?'. Counting your '+t.map(a=>a.name).join(', '):'',st=status(c);
+  const other=V.locked&&V.better&&!close.length?el('div',{class:'alt'},el('div',{class:'grow'},el('div',{class:'key b'},'Fits better right now'),el('b',{},V.better))):close.length&&V.locked?alt(close[0],'Fits better right now'):b?alt(b,'If that one doesn\'t come'):next?alt(next,'Next best'):el('div',{class:'alt'});
+  const l=line(c);l.style.setProperty('--n',Math.max(9,c.units.length));
+  $('goal').replaceChildren(el('div',{class:'row head'},el('h3',{class:'grow',title:c.name},el('span',{class:'dim',style:'font-weight:400'},V.locked?'Locked in: ':h&&h.lock?'Time to lock in: ':h&&!h.early?'Go for: ':V.early||h?'Best so far: ':'Best from here: '),c.name),go),
+    el('div',{class:'one',title:counted(c)},el('b',{},odds(c)),c.win==null?null:el('span',{class:'dim'},' ('+c.games+' pro games)')),
+    el('div',{class:'one',title:st.textContent+more+(say?'. '+say:'')},say?el('span',{class:'reason'},say):st,say?null:el('span',{class:'dim'},more)),l,other);const r=$('goal').querySelector('.reason');if(r){const p=r.parentNode,w=say.split('. ');while(w.length>1&&p.scrollWidth>p.clientWidth+1){w.pop();r.textContent=w.join('. ')}}}
+// First carry and tank on top, the second ones under them: carries left, tanks right
+function holders(){if(V.rows){const c=V.comps[0],s=V.second||{},name=(k,i,r)=>{const b=V.board.find(u=>u.id===r.id)||{};return r.later?k==='tank'?'main tank later':r.id===c.carry?'end-game carry':'planned':b.tank?'main tank':b.carry?r.id===c.carry?'end-game carry':'carry now':s[k]===r.id?'second '+k:'also wears items'};
+    return['carry','tank'].flatMap(k=>(V.rows[k]||[]).map((r,i)=>[V.board.find(u=>u.id===r.id)||{id:r.id,items:[],missing:true},name(k,i,r),k])).filter(([u])=>u.missing||u.items.length||(V.units[u.id]||[]).length).sort((a,b)=>!!a[0].missing-!!b[0].missing)}
+  // a helper from before the rows: worked out here
+  const c=V.comps[0],tanky=id=>((V.roles||{})[id]||D.champions[id].role)==='tank',full=u=>u.items.length+(V.units[u.id]||[]).length>1;
+  const gone=id=>id&&{id,items:[],missing:true};
+  // Locked in: always that comp's carry, or who holds its items until then
+  const lead=()=>V.board.find(u=>u.chosen)||V.board.find(u=>u.id===c.carry)||V.board.find(u=>u.carry&&(V.holds||{})[u.id]);
+  const main=(V.locked?lead():V.board.find(u=>u.carry&&full(u)&&!tanky(u.id))||V.board.find(u=>full(u)&&!tanky(u.id)))||gone(c.carry),tank=V.board.find(u=>u.tank&&full(u))||V.board.find(u=>full(u)&&tanky(u.id))||gone(Object.keys(c.builds).find(tanky));
+  const second=job=>{const u=V.board.find(u=>u.id===(V.second||{})[job]);return u&&u!==main&&u!==tank&&full(u)?u:null};
+  return[[main,'carry'],[tank,'main tank'],[second('carry'),'second carry'],[second('tank'),'second tank'],...V.board.filter(u=>(V.stores||{})[u.id]).slice(0,2).map(u=>[u,'holder'])].filter(x=>x[0])}
+function slots(u){const pro=V.comps[0].builds[u.missing?u.id:later(u)||u.id]||[],at=x=>{const i=pro.indexOf(x.k);return i<0?-1:i};
+  const all=[...u.items.map(k=>({k,held:true})),...(u.missing?pro:(V.units[u.id]||[]).map(p=>p.item)).map(k=>({k}))].slice(0,3);
+  return all.sort((a,b)=>at(a)-at(b)).map(x=>el('button',{class:'slot'+(x.held?' held':''),disabled:!!u.missing,title:item(x.k)+(x.held?', built':', '+recipe(x.k)),'aria-label':item(x.k)+(x.held?', built':', '+recipe(x.k)),onclick:()=>act({do:x.held?'unitem':'built',id:u.id,item:x.k})},
+    pic(D.items[x.k]),x.held?el('span',{class:'tick'},'\u2713'):null))}
+// A newcomer takes the place of who left, everybody else stays where he is
+let seats=[];function seat(ids){const a=seats.map(x=>ids.includes(x)?x:null);for(const x of ids)if(!a.includes(x)){const i=a.indexOf(null);if(i<0)a.push(x);else a[i]=x}return seats=a.filter(Boolean)}
+function drawBoard(){const r=V.ready,dark=r&&r.dark||0,show=!!r&&(r.team.length>1||dark>0),on=new Set(r?r.field:[]),off=r&&(r.cross||r.out);if(!show){seats=[];$('board').replaceChildren(el('div',{class:'row'},el('h3',{class:'grow'},'Best board now')),el('div',{class:'now'}),el('div',{class:'foot'},el('div',{class:'why one'},'Shows up when you have champions on the board')));return}
+  const many=(n,s)=>n+' '+s+(n>1?'s':''),blind=dark>2&&dark>=r.team.length,lost=many(dark,'champion')+" on your board I can't name yet";
+  const u=(id,c)=>{const i=pic(D.champions[id]);i.alt=i.title=name(id)+(c==='buy'?', buy it from the shop':c==='put'?', you have it, put it in':c==='out'?', take it out':c==='new'?', not seen on your board yet':', on your board');return el('div',{class:c},rival(id,i))},put=new Set(r.put||[]),buys=new Set([...(r.buy||[]).map(b=>b.id),...(r.cards||[])]),fresh=r.team.filter(id=>!on.has(id)&&(buys.has(id)||put.has(id))),same=r.team.every(id=>on.has(id))&&!off.length&&!dark;
+  const own=fresh.some(id=>!buys.has(id)),key=(c,t)=>el('span',{class:'key '+c},t),say=blind?[]:[fresh.some(id=>buys.has(id))?key('b','buy the gold'):null,own?key('g','add the green'):null,off.length?key('o','take out the crossed'):null].filter(Boolean);
+  if(say.length)say[0].textContent=say[0].textContent[0].toUpperCase()+say[0].textContent.slice(1);
+  const n=r.team.length+off.length+dark,row=el('div',{class:'now'},...seat([...r.team,...off.filter(x=>!r.team.includes(x))]).map(id=>u(id,!r.team.includes(id)?'out':on.has(id)?'':buys.has(id)?'buy':put.has(id)?'put':'new')),...Array.from({length:dark},()=>el('div',{class:'dark',title:"On your board, but I can't tell who"},'?')));row.style.setProperty('--w',Math.max(14,Math.min(44,Math.floor((($('board').clientWidth||394)-28-7*(n-1))/n)))+'px');
+  const list=x=>x.map(([t,k])=>k+' '+t).join(', '),w=r.weighed||[0,0],moved=fresh.length||off.length,why=blind?lost+', so no best board':dark?lost:
+    moved&&((r.gain||[]).length||(r.lose||[]).length)?[r.gain.length?'Gives '+list(r.gain):'',r.lose.length?(r.gain.length?'loses ':'Loses ')+list(r.lose):''].filter(Boolean).join(', '):
+    moved?'Stronger champions, same traits':!r.exact||!(w[0]+w[1])?'':'Checked '+[w[0]?w[0]+' on your bench':'',w[1]?w[1]+' in the shop':''].filter(Boolean).join(' and ')+': none is stronger'+(r.near?'. Closest is '+name(r.near[0])+' for '+name(r.near[1]):'');
+  const sell=r.spare||[],gold=sell.reduce((s,x)=>s+x.gold,0);
+  $('board').replaceChildren(el('div',{class:'row'},el('h3',{class:'grow'},'Best board now'),same?el('span',{class:'good'},'You are playing it'):el('span',{},...say.flatMap((x,i)=>i?[', ',x]:[x]))),blind?el('div',{class:'now'}):row,el('div',{class:'foot'},el('div',{class:'why',title:why},why),sell.length?el('div',{class:'row sell'},el('span',{},'Sell'),...sell.slice(0,5).map(x=>{const i=pic(D.champions[x.id]);i.alt=i.title='Sell '+name(x.id);return i}),el('span',{class:'gold'},'+'+gold+' gold')):null))}
+// Whose items a stand-in carry holds. A stand-in tank wears its own
+const later=u=>V.rows?([...V.rows.carry||[],...V.rows.tank||[]].find(r=>r.id===u.id)||{}).for:(V.stores||{})[u.id]||D.champions[u.id].role!=='tank'&&(V.holds||{})[u.id];
+// The same champions stay in the same order, though one of them gets an item
+const kept={};function order(k,ids){const old=kept[k]||[];return kept[k]=old.length===ids.length&&ids.every(x=>old.includes(x))?old:ids}
+function drawItems(){const all=holders();$('items').className='two';if(!all.length){$('items').replaceChildren(el('div',{class:'dim',style:'grid-column:1/-1'},'Your carries and tanks show up here, with their items.'));return}
+  $('items').replaceChildren(...['left','right'].flatMap(side=>{const mine=all.filter(([,job,k])=>(side==='right')===tankish(all,job,k)),ids=order(side,mine.filter(([u],i)=>i<3||u.items.length).map(([u])=>u.id));
+    return ids.map((id,row)=>{const[u,job]=mine.find(([u])=>u.id===id),p=pic(D.champions[u.id]);p.alt=p.title=name(u.id)+(job?', '+job:'')+(u.missing?', not on the board yet':later(u)?', holds them for '+name(later(u)):'');
+    return el('div',{class:'unit '+side+(u.missing?' gone':''),'data-job':job||'',style:'grid-row:'+(row+1)},p,...slots(u),...(V.artifacts[u.id]||[]).slice(0,1).map(n=>{const a=pic(D.specials[n]);a.className='art';a.alt=a.title=n+', artifact for '+name(u.id);return a}),
+      !u.missing&&later(u)?el('div',{class:'later',title:'Holds them for '+name(later(u))},'Holds for ',Object.assign(pic(D.champions[later(u)]),{alt:name(later(u)),title:'Holds them for '+name(later(u))})):null)})}))}
+const tankish=(all,job,k)=>k?k==='tank':/tank/.test(job);
+const icons=(ids,cls)=>el('div',{class:'small'},...ids.map(id=>{const i=pic(D.champions[id]);i.className=cls(id);i.alt=i.title=name(id);return i}));
+function drawList(){const up=new Set([V.comps[0],...near()].map(c=>c.name)),rest=V.comps.filter(c=>c.tier&&!up.has(c.name));$('others').hidden=!rest.length;$('many').textContent='('+rest.length+')';
+  $('list').replaceChildren(...rest.map(compRow));drawHits()}
+const compRow=c=>{const mine=new Set(c.units.filter(u=>u.owned).map(u=>u.id));return el('div',{class:'p'},el('div',{class:'row'},el('div',{class:'grow'},el('b',{},c.name),el('div',{class:'dim',title:counted(c)},short(c),taken(c))),lock(c)),icons(c.units.map(u=>u.id),id=>mine.has(id)?'own':''))};
+// The search finds a comp by name, champion or trait, whether the list is open or not. Several words all have to fit
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'');
+// What is searched for comes with the highest win rate first, and comps without one last
+const byWin=(a,b)=>(b.win??-1)-(a.win??-1)||(b.top4||0)-(a.top4||0);
+function seek(){const words=plain($('seek').value).split(' ').filter(Boolean);if(!words.length)return[];
+  const at=c=>{const team=c.units.map(u=>u.id),in_=[c.name,team.map(name).join('|'),team.flatMap(id=>D.champions[id].traits).join('|')].map(s=>s.split('|').map(plain)),
+      hit=w=>in_.findIndex(l=>l.some(s=>(' '+s).includes(' '+w)||w.length>2&&s.replaceAll(' ','').includes(w))),h=words.map(hit);return h.includes(-1)?9:Math.max(...h)};
+  return V.comps.filter(c=>c.tier).map(c=>[at(c),c]).filter(x=>x[0]<9).sort((a,b)=>byWin(a[1],b[1])||a[0]-b[0]).map(x=>x[1])}
+// A trait of its own, also one that no comp is named after: who has it. Collab goes to another group of champions every match
+const teamOf=t=>t==='Collab'?V.collab||null:Object.keys(D.champions).filter(id=>D.champions[id].traits.includes(t));
+function trait(){const w=plain($('seek').value).trim();if(w.length<2)return null;const all=[...new Set(['Collab',...Object.values(D.champions).flatMap(c=>c.traits)])];return all.find(t=>plain(t)===w)||all.find(t=>plain(t).startsWith(w))||null}
+function drawHits(){const on=!!$('seek').value.trim(),t=on?trait():null,ids=t&&teamOf(t);let found=on?seek():[];$('hits').hidden=!on;$('others').classList.toggle('seek',on);
+  const n=c=>c.units.filter(u=>ids.includes(u.id)).length;if(ids&&t==='Collab')found=V.comps.filter(c=>c.tier&&n(c)>1).sort((a,b)=>n(b)-n(a)||byWin(a,b)).slice(0,5).sort(byWin);
+  const mine=new Set(V?V.board.map(u=>u.id):[]),who=t&&el('div',{class:'p'},el('b',{},t),ids?icons([...ids].sort((a,b)=>D.champions[a].cost-D.champions[b].cost),id=>mine.has(id)?'own':'seen'):el('div',{class:'dim'},"I don't know this match's group yet"));
+  $('hits').replaceChildren(...[who,...found.map(compRow),on&&!t&&!found.length?el('div',{class:'dim'},'No comp, champion or trait like that'):null].filter(Boolean))}
+$('seek').oninput=drawHits;$('seek').onkeydown=e=>{if(e.key==='Escape'){$('seek').value='';drawHits()}};
+function drawUnits(){$('units').replaceChildren(...(V.board.length?V.board.map(u=>el('div',{class:'option'},build(u,u.carry?'carry':u.tank?'main tank':''),
+    el('div',{class:'row',style:'margin-top:6px'},u.carry?null:el('button',{class:'dim',onclick:()=>act({do:'carry',id:u.id})},'Make carry'),el('button',{class:'dim',onclick:()=>act({do:'remove',id:u.id})},'Remove')))):[el('div',{class:'dim'},'Shows up when you have champions on the board.')]))}
+
+let names;
+function rich(t){if(!names){names={};for(const o of[...Object.values(D.champions),...Object.values(D.items),...Object.values(D.components)])names[o.name]=o;
+    names[0]=new RegExp('(?<![\\w\'])('+Object.keys(names).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\w\'])','g')}
+  return t.split(names[0]).flatMap((x,i)=>i%2&&names[x].icon?[pic(names[x]),x]:x?[x]:[])}
+// Time to lock in: the big tip, unless something has to be bought or done first
+function tips(){const l=V.play.steps,h=V.choice;if(!h||!h.lock||V.locked)return l;const s={do:'Lock in '+h.name,why:h.why.map(w=>w.text).join('. '),lock:h.name,carry:h.carry};
+  return l.length&&(l[0].urgent||/^(Buy|Roll|Pick|Take) /.test(l[0].do))?[l[0],s,...l.slice(1)]:[s,...l]}
+const parts_=t=>t.split(/(?<=\.)(?<!\bDr\.|\bB\.F\.) (?=[A-Z])/);
+const suit=a=>a.suits==='some'?'Good for '+a.comps.map(c=>c.name).join(', '):a.suits==='any'?'Fits any comp':a.suits?'No pro comp uses it':a.why;
+function step(s){const aims=Object.entries(s.aims||{}).filter(([id])=>D.champions[id]);
+  return el('li',s.urgent?{class:'urgent'}:{},el('div',{class:'top'},el('div',{class:'do',title:s.do},...rich(s.do)),aims.length?el('div',{class:'aims'},...aims.map(([id,c])=>{const n=Math.round(100*c)+'%',i=pic(D.champions[id]);i.alt=i.title=name(id)+', '+n+' to find';return el('span',{},i,n)})):null,s.lock?el('button',{class:'lock on',onclick:()=>act({do:'lock',name:s.lock})},'Lock in'):null),el('div',{class:'dim',title:s.why||''},s.why||''))}
+// Whole sentences: those that don't fit stay in the tooltip
+function trim(){for(const d of document.querySelectorAll('#steps .dim')){const l=parts_(d.title);while(l.length>1&&d.scrollHeight>d.clientHeight+1){l.pop();d.textContent=l.join(' ')}}
+  for(const d of document.querySelectorAll('#steps .do')){d.style.fontSize='';let z=parseFloat(getComputedStyle(d).fontSize);while(z>14&&d.scrollWidth>d.clientWidth+1)d.style.fontSize=--z+'px';if(d.scrollWidth>d.clientWidth+1)for(const i of d.querySelectorAll('img'))i.remove();while(z>11&&d.scrollWidth>d.clientWidth+1)d.style.fontSize=--z+'px'}}
+addEventListener('resize',()=>{for(const d of document.querySelectorAll('#steps .dim'))d.textContent=d.title;trim();sigs.board='';last=''});
+function drawPlay(){const p=V.play,l=tips(),pick=l.length&&/^Pick /.test(l[0].do)&&(V.augments||[]).some(a=>a.suits),first=pick&&V.augments.find(a=>l[0].do==='Pick '+a.name),
+    all=pick?[{...l[0],why:(first&&first.suits?suit(first)+'. ':'')+(l[0].why||'')},...V.augments.filter(a=>a!==first).map(a=>({do:a.name,why:suit(a)}))]:l,facts=[p.round,p.level&&'level '+p.level,p.gold!=null&&p.gold+' gold',p.health!=null&&p.health+' health'].filter(Boolean);
+  const shown=all.length?all.slice(0,4).map(step):[el('li',{},el('div',{class:'dim'},'Shows up as soon as I can read the round and your gold.'))];while(shown.length<4)shown.push(el('li',{'aria-hidden':'true'}));
+  $('play').replaceChildren(el('h2',{},'Current play',el('span',{},facts.join(', '))),el('ol',{id:'steps'},...shown),
+    el('div',{class:'dim one',style:'margin-top:6px'},p.ahead.length?'Next: '+p.ahead.slice(0,2).map(a=>a.round+' '+a.do[0].toLowerCase()+a.do.slice(1).replace(/(?<!\bDr)\. ([A-Z])/g,(m,c)=>' and '+c.toLowerCase()).replace('Level ','level ')).join(', '):''));trim()}
+const upNext=()=>{const left=V.opponents.filter(o=>!o.dead),old=left.filter(o=>o.age!=null).sort((a,b)=>b.age-a.age)[0];return[left.find(o=>o.age==null)||(old&&old.age>=4?old:null),left.length]};
+function drawRoom(){const[next,left]=upNext(),row=(a,b,c)=>el('div',{class:'fact'},el('span',{class:'dim'},a),el('span',{class:c||''},b));
+  $('room').replaceChildren(row('Crowded',V.crowded.length?V.crowded.join(', '):'Nothing so far',V.crowded.length?'bad':'dim'),row('Scout next',next?next.name+' ('+V.scouted+' of '+left+' seen)':'Nobody right now',next?'':'dim'))}
+function drawThem(){const o=V.opponents.find(x=>x.name===V.owner);if(!o)return;const goal=V.comps[0],mine=new Set(goal.units.map(u=>u.id)),same=o.units.filter(u=>mine.has(u));
+  $('them').replaceChildren(el('h2',{style:'margin-bottom:2px'},o.name),el('div',{class:'title'},o.traits.length?o.like||main(o.traits,2)||'No clear comp yet':'Reading their board'),
+    el('div',{class:same.length||goal.clash.includes(o.name)?'bad':'good'},same.length?'Shares '+same.map(name).join(', ')+' with your '+goal.name:goal.clash.includes(o.name)?'Same main trait as your '+goal.name:'Not in the way of your '+goal.name),
+    el('div',{style:'margin-top:10px'},...o.traits.map(t=>el('span',{class:'t'+(t.tier?' act':'')},t.count+' '+t.name))),
+    o.units.length?el('div',{class:'team'},...o.units.map(u=>el('div',{class:'champ own'+(mine.has(u)?' clash':'')},pic(D.champions[u]),name(u)))):'')}
+function drawPlayers(){const goal=new Set(V.comps[0].units.map(u=>u.id)),all=V.opponents.filter(o=>V.owner!==o.name),known=all.filter(o=>o.traits.length&&!o.dead),rest=all.filter(o=>!o.traits.length&&!o.dead),dead=V.opponents.filter(o=>o.dead);
+  const names=l=>l.map(o=>o.name).join(', ');$('lobby').hidden=!all.length;
+  $('opps').replaceChildren(...known.map(o=>el('div',{class:'p'},el('div',{class:'row'},el('b',{class:'who',title:o.name},o.name),el('span',{class:'grow'},o.like||main(o.traits,2)),el('span',{class:'dim'},o.age?o.age+' min ago':'now')),
+      o.units.length?icons(o.units,id=>goal.has(id)?'clash':'seen'):null)),
+    rest.length?el('div',{class:'p dim'},'Not seen yet: '+names(rest)):'',dead.length?el('div',{class:'p dim'},'Knocked out: '+names(dead)):'');
+  $('outs').replaceChildren(...V.opponents.map(o=>el('button',{class:o.dead?'on':'','aria-pressed':String(o.dead),onclick:()=>act({do:'dead',name:o.name})},o.name)))}
+
+const status=c=>c.clash.length?el('span',{class:'bad'},'Also played by '+c.clash.join(', ')):V.scouted?el('span',{class:'good'},V.scouted<V.opponents.filter(o=>!o.dead).length?`Free so far, ${V.scouted} scouted`:'Nobody else plays it'):el('span',{class:'dim'},'Scout to see if it is free');
+function draw(){
+  const mine=V.owner==='me';
+  const full=!!(V.rec&&V.rec.on&&V.rec.full)&&!V.unsure;$('status').className=full?'warn':'';$('dot').className=V.reading?'on':'';$('status').textContent=full?"Disk nearly full, matches aren't being recorded. Free up 3 GB":V.reading?(V.unsure?'Finding out whose board this is':mine?'Watching your board':'Scouting'):V.rec&&V.rec.saved?'Match saved. '+V.status:V.status;
+  if(V.rec){$('rec').hidden=!V.rec.now;$('rec').textContent='Recording match '+(V.rec.matches+1);$('reccount').textContent=V.rec.matches+(V.rec.matches===1?' match':' matches')+' recorded. '+V.rec.kept+' kept, '+V.rec.mb+' MB.'+(V.rec.now?' This match: '+V.rec.pictures+' pictures.':'');$('recon').textContent=V.rec.on?V.rec.full?'Stopped, disk nearly full':'Recording is on':'Recording is off';$('recon').setAttribute('aria-pressed',String(V.rec.on));$('recon').className=V.rec.on?'on':''}
+  $('craft').hidden=V.auto;go();
+  $('ver').textContent=D.setName+'. Learned from '+V.pros.games.toLocaleString('en')+' ranked games by '+V.pros.players+' pros, '+V.pros.date+'. Version '+D.version;if(V.pros.wanted)fetchPros();
+  $('seen').textContent=V.seen.length?'On screen now: '+V.seen.map(t=>t.count+' '+t.name).join(', '):'No traits readable on screen right now.';
+  $('seen').append(V.icons==null?' Item icons are still loading.':V.icons<44?' Only '+V.icons+' of 44 item icons could be loaded.':'');
+  const sig=(id,...v)=>{const k=JSON.stringify(v);if(sigs[id]===k)return false;sigs[id]=k;return true};
+  const key=JSON.stringify([V.choice,V.rows,V.collab,V.artifacts,V.rivals,V.took,V.locked,V.better,V.early,V.ready,V.before,V.board,V.units,V.second,V.opponents,V.comps,V.augments,V.components,V.plan,V.wants,V.windows,V.crowded,V.play,V.scouted,V.owner,V.myTraits.length]);
+  if(key===last)return;last=key;
+  if(sig('pick',V.windows)){$('pick').hidden=!V.windows.length;$('pick').replaceChildren(el('div',{},'TFT is found by itself when it opens.'),fold('wins','Choose the window yourself',...V.windows.map(w=>el('button',{style:'display:block;width:100%;text-align:left;margin-top:6px',onclick:()=>{opened.delete('wins');act({do:'window',id:w.id})}},w.title))))}
+  // redraw only the part that changed, so nothing blinks
+  if(sig('play',V.play,V.choice,V.locked,V.augments))drawPlay();
+  const wait=id=>aiming(id)&&(last='',true);
+  if(!wait('goal')&&sig('goal',V.choice,V.rivals,V.took,V.locked,V.better,V.early,V.before,V.comps,V.scouted,V.opponents.length))drawGoal();if(sig('items',V.locked,V.comps[0].name,V.comps[0].builds,V.board,V.units,V.holds,V.stores,V.second,V.rows,V.artifacts))drawItems();if(sig('board',V.ready,V.rivals))drawBoard();
+  if(!wait('list')&&($('hits').hidden||!wait('hits'))&&sig('list',V.locked,V.better,V.early,V.comps,V.collab))drawList();
+  if(sig('units',V.board,V.units))drawUnits();
+  if(sig('lobby',V.opponents,V.owner,V.comps[0]))drawPlayers();
+  if(sig('room',V.opponents,V.crowded,V.comps,V.scouted))drawRoom();
+  if(sig('them',V.owner,V.opponents,V.comps))drawThem();
+  $('comps').replaceChildren(...Object.values(D.components).map(c=>{const n=V.components[c.id]||0;return el('button',{class:'c','aria-label':c.name+', '+n+' held',title:c.name,onclick:()=>act({do:'component',c:c.id,n:1}),oncontextmenu:e=>{e.preventDefault();act({do:'component',c:c.id,n:-1})}},pic(c),n?el('b',{},String(n)):null)}));
+  const held=Object.values(V.components).reduce((x,y)=>x+y,0);
+  $('plan').replaceChildren(...V.plan.map(p=>el('div',{class:'row',style:'padding:5px 0'},pic(D.items[p.item]),el('span',{class:'grow'},item(p.item)+' on '+name(p.unit)),el('button',{onclick:()=>act({do:'built',id:p.unit,item:p.item})},'Built'))),
+    held>1&&!V.plan.length?el('div',{class:'dim'},V.board.length?'Nothing good yet, hold them.':'Needs your champions first.'):'',
+    held&&V.wants.length?el('div',{class:'dim',style:'margin-top:6px'},'Take next: '+V.wants.map(w=>D.components[w.component].name).join(', ')):'');
+}
+const find=()=>{const q=$('q').value.trim().toLowerCase();return q?Object.values(D.champions).filter(c=>c.name.toLowerCase().includes(q)).slice(0,6):[]};
+const add=c=>{$('q').value='';$('found').replaceChildren();act({do:'add',id:c.id})};
+$('q').oninput=()=>$('found').replaceChildren(...find().map(c=>el('button',{onclick:()=>add(c)},c.name)));
+$('q').onkeydown=e=>{const f=find();if(e.key==='Enter'&&f.length)add(f[0])};
+$('mine').onclick=()=>act({do:'mine'});$('reset').onclick=()=>act({do:'reset'});$('rewin').onclick=()=>{opened.add('wins');sigs.pick='';act({do:'windows'});scrollTo(0,0)};
+$('recon').onclick=()=>act({do:'record'});$('recopen').onclick=()=>act({do:'recordings'});
+$('debug').onclick=()=>{act({do:'debug'});$('debug').textContent='A folder opens with two files';setTimeout(()=>$('debug').textContent='Save a diagnostic',8000)};
+// Only when the helper itself was turned away: read the same public pages from here, one a second
+let busy=0;
+async function fetchPros(){if(busy)return;busy=1;const api='https://api.metatft.com/public/',get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()},give=b=>fetch('/api/pros',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  try{const all=(await get(api+'pro_players')).data;let bad=0;
+    for(const[i,p]of all.entries())for(const a of p.aliases||[]){const at=(a.riot_id||'').lastIndexOf('#');if(at<1||/TMNT/.test(a.region||'TMNT'))continue;await new Promise(r=>setTimeout(r,1000));
+      try{const d=await get(api+'profile/lookup_by_riotid/'+a.region.toUpperCase()+'/'+encodeURIComponent(a.riot_id.slice(0,at))+'/'+encodeURIComponent(a.riot_id.slice(at+1))+'?source=full_profile&tft_set=TFTSet'+D.set);
+        const games=(d.matches||[]).filter(m=>m.queue_id===1100&&m.placement&&m.summary&&(m.summary.units||[]).length).map(m=>[m.riot_match_id,m.placement,String(m.patch),m.summary.units.map(u=>[u.character_id,u.tier||1,u.itemNames||[]])]);
+        if(games.length)await give({player:i,games})}catch(e){if(++bad>8)throw e}}
+    const l=await get('https://data.metatft.com/lookups/TFTSet'+D.set+'_latest_en_us.json'),few=x=>(x||[]).map(u=>({name:u.name,apiName:u.apiName}));await give({lookup:{units:few(l.units),items:few(l.items)}})
+  }catch(e){}}
+addEventListener('pagehide',()=>fetch('/api/act',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:'{"do":"bye"}'}));
+async function poll(){const n=acts;try{const r=await fetch('/api/state');
+    if(!r.ok)$('status').textContent='Something went wrong, trying again';
+    else{const v=await r.json();if(n===acts){V=v;draw()}}   // an answer from before a click is out of date
+  }catch(e){stopped()}setTimeout(poll,document.hidden?1000:140)}
+(async()=>{while(!D)try{D=await(await fetch('/api/static')).json()}catch(e){stopped();await new Promise(r=>setTimeout(r,1500))}
+  $('ver').textContent=D.setName+'. Comps and items: '+D.metaDate+'. Version '+D.version;poll()})();
+</script></body></html>

@@ -1,0 +1,2 @@
+# Packed launcher: keep its bytes exactly as they are
+*.bat -text
