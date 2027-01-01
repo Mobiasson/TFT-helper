@@ -59,6 +59,6 @@ check("half a comp in stage 3 beats an empty one, early on a free one wins",t10)
 def t11():
     st["augments"].update({"Rich":{"desc":"Gain gold","traits":[]},"Slay":{"desc":"Slayer","traits":["Slayer"]},"Hp":{"desc":"health","traits":[]}})
     r=lambda n:T.rate_augments(st,n,pan(me),T.rank_comps(st,{},[]),[],Counter(),7)
-    a={x["name"]:x["why"] for x in r(["Rich","Slay","Hp"])};print("    ",a);return a["Rich"]=="not on TFT Academy's list" and "don't play Slayer" in a["Slay"] and r(["Slay","Rich","Hp"])[-1]["name"]=="Slay"
+    a={x["name"]:x["why"] for x in r(["Rich","Slay","Hp"])};print("    ",a);return a["Rich"]=="too few games for a grade" and "don't play Slayer" in a["Slay"] and r(["Slay","Rich","Hp"])[-1]["name"]=="Slay"
 check("augment reasons are reasons for it",t11)
 print("AUDIT OK" if not bad else f"{len(bad)} FAILED")

@@ -11,7 +11,7 @@ st=T.load_static();g=W.Game(st);w=W.Watcher(g,"/tmp/x/debug");w.status,w.reading
 srv=ThreadingHTTPServer(("127.0.0.1",8853),T.make_handler(st,g,w,8853));srv.polled=srv.opened=False
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={"width":424,"height":765});er=[];pg.on("pageerror",lambda e:er.append(str(e)))
+    b=p.chromium.launch(channel="chrome");pg=b.new_page(viewport={"width":424,"height":765});er=[];pg.on("pageerror",lambda e:er.append(str(e)))
     pg.route("http://img/**",lambda r:r.fulfill(content_type="image/svg+xml",body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="hsl(%d,45%%,45%%)"/></svg>'%(int(r.request.url.split("/")[-1])*47%360)))
     pg.goto("http://127.0.0.1:8853/");pg.wait_for_selector("text=Current play");ims=[];H=[]
     def show(comp,team,items={},wd=424):
@@ -27,12 +27,10 @@ with sync_playwright() as p:
         def toggle(s):s.on=not s.on;s.now=s.on
         def show(s):s.opened=True
     w.recorder=rc=Rec();time.sleep(.5);assert pg.locator("#rec").is_visible()
-    pg.click("#fix summary");assert pg.inner_text("#recon")=="Recording is on";pg.click("#recopen");time.sleep(.3);assert rc.opened;pg.screenshot(path="/home/claude/test/recfix.png",full_page=True)
-    pg.click("#recon");time.sleep(.5);assert pg.inner_text("#recon")=="Recording is off" and not pg.locator("#rec").is_visible();pg.click("#recon");time.sleep(.5)
-    rc.now=False;w.reading=False;w.status="Waiting";time.sleep(.5);assert "Match saved" in pg.inner_text("#status");w.reading=True;rc.now=True;pg.click("#fix summary");pg.evaluate("scrollTo(0,0)")
-    assert "not on the board yet" in show("Jazz Ahri",[])
+    rc.now=False;w.reading=False;w.status="Waiting";time.sleep(.5);assert "Match saved" in pg.inner_text("#status");w.reading=True;rc.now=True;pg.evaluate("scrollTo(0,0)")
+    assert show("Jazz Ahri",[])==""
     t=show("Ashe Reroll",["Ashe","Lulu","Annie","Taric","Ziggs"],{"Ashe":["BL"]});assert "Infinity Edge, built" in t and "Annie, main tank" in t and "Lulu, second carry" in t and "Taric, second tank" in t
-    t=show("Jazz Ahri",["Neeko","Leona","Galio","Lucian"]);assert "Lucian" not in t and "Ahri, end-game carry, not on the board yet" in t and "Leona, main tank" in t
+    t=show("Jazz Ahri",["Neeko","Leona","Galio","Lucian"]);assert "Lucian" not in t and "Ahri" not in t and "Leona, main tank" in t
     t=show("Swiftstriker Kayle",["Kayle","Bard","Yorick","Olaf"],{},340);assert "Bard, second carry" in t and "Yorick, main tank" in t
     for n in st["plans"]:
         t=show(n,[u for u in next(c for c in st["meta"] if c["name"]==n)["units"]]);assert "carry" in t and "main tank" in t and "not on" not in t,(n,t)

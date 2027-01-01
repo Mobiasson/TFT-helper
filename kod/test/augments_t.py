@@ -62,6 +62,24 @@ for n, (name, at, tank, units, items) in A.HEROES.items():
     T.act(st, y, z, {"do": "lock", "name": name}); ok("  can be locked", y.locked == name and T.view(st, y, z)["comps"][0]["name"] == name)
 ok("no such comp without the augment", not any(m["name"] in {h[0] for h in A.HEROES.values()} for m in st["meta"]))
 
+# augments about a trait: a comp with that trait goes first
+import suits
+for n in ("Deathbringer", "Rock All Nite", "Gathering Storm", "Running Wild", "Dance Party", "Hitmaker Crown"):
+    t = next(iter(suits.about_trait(st, n)))
+    y = W.Game(st); y.stage, y.level, y.gold = (3, 2), 5, 20; y.taken.names[0], y.taken.since[0] = n, (2, 1)
+    for u in next(c for c in st["meta"] if c["name"] == "Jazz Ahri")["units"][:6]: y.add_unit(u, manual=True)
+    z = W.Watcher(y, "/tmp/x_aug/debug"); v = T.view(st, y, z)
+    ok(f"{n}: {t} comp first over another board", sum(t in ch[u["id"]]["traits"] for u in v["comps"][0]["units"]) >= 3, v["comps"][0]["name"])
+    T.act(st, y, z, {"do": "lock", "name": "Jazz Ahri"}); v = T.view(st, y, z)
+    ok("  locked elsewhere, such a comp is named", v["comps"][0]["name"] == "Jazz Ahri" and v["better"] in suits.lead(A.apply(st, y.taken.key(y.stage), ()), [n]), v["better"])
+for t in ("Arcanist", "Beach Pop", "Choreographer", "Classical", "Heartsteel", "Hitmaker", "Illbeats", "Ionic Spark", "Jazz", "K/DA",
+          "Pentakill", "Renegade", "Rock", "Slayer", "Swiftstriker", "True Damage", "Encore", "Manager"):     # traits that augments are about
+    s2 = A.apply(st, ((f"{t} Crown", True),), ())
+    ok(f"{t}: a comp for its augments", suits.lead(s2, [f"{t} Crown"]))
+for t, c in A.TRAIT_COMPS.items():
+    ok(f"{c[0]}: all there", all(u in ch for u in c[5].split(",")) and c[2] in c[5] and c[4] in c[5] and all(k in T.ITEMS for k in c[3].split())
+       and sum(t in ch[u]["traits"] for u in c[5].split(",")) >= min(4, sum(t in x["traits"] for x in ch.values())))
+
 # buying and selling
 field = {"Sett": 3, "Olaf": 1, "Kennen": 1, "Kayn": 1}
 def adv(x, gold, shop, **k): return L.advise(x, field, {"Zoe": 1, "Taric": 1}, shop, 5, gold, {}, stage=3, **k)

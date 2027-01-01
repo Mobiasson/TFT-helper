@@ -1,188 +1,187 @@
-"""Pro data for set 19, patch 19.2b, read December 25, 2026. Nothing here is a
-ladder average: every line comes from a named top player's own published work.
+"""Comp data for set 19, patch 19.2, read December 31, 2026. Nothing rests on one player.
 
-COMPS            boards, items, tiers, roll levels: Sologesang's meta sheet on
-                 metatft.com/pro-comps (10th at Worlds, regularly rank 1 EUW)
-PLANS, AUGMENTS  stage plans and augment tiers: tftacademy.com (Dishsoap, twice
-                 world champion, and Frodan)
-Vayne and Ahri   stage notes also from Kaiweng (Set 17 AMER regional champion)
+COMPS, BIS, SPECIALS   most played by many pros: 6177 final boards of 70 Pro Circuit players
+BOARDS                 levels 8-9 pros' final boards, levels 4-7 nine pros or all ranks
+PLANS, TIMING          level and roll timing, all ranks and recorded games of strong players
 
 name|tier|board|items per unit (the first unit is the carry)"""
-UPDATED = "patch 19.2b, December 25"
-SHEET = "Sologesang"
+UPDATED = "patch 19.2, December 31"
+SHEET = "many pros"
 
 COMPS = """
-Swiftstriker Kayle|S|Kayle,Olaf,Bard,Galio,Swain,Locke,Mel,Yorick|Kayle=Guinsoo's Rageblade+Jeweled Gauntlet+Striker's Flail;Yorick=Gargoyle Stoneplate+Spirit Visage+Crownguard;Bard=Void Staff+Morellonomicon
-Jax Reroll|S|Jax,Nasus,Seraphine,Leona,K'Sante,Lillia,Kennen,Vi|Jax=Titan's Resolve+Bloodthirster+Spear of Shojin;Nasus=Crownguard+Spirit Visage+Gargoyle Stoneplate;Seraphine=Morellonomicon
-Jazz Ahri|S|Ahri,Illaoi,Lucian,Galio,K'Sante,Garen,Leona,Yuumi|Ahri=Spear of Shojin+Jeweled Gauntlet+Nashor's Tooth;Garen=Sterak's Gage+Gargoyle Stoneplate+Spirit Visage;Yuumi=Void Staff+Morellonomicon
-Qiyana Reroll|S|Qiyana,Gragas,Kennen,Evelynn,Ekko,K'Sante,Graves,Aurora|Qiyana=Hand of Justice+Edge of Night+Deathblade;Gragas=Gargoyle Stoneplate+Spirit Visage+Crownguard;Evelynn=Hand of Justice
-Draven Reroll|S|Draven,Braum,Kai'Sa,Olaf,Swain,Illaoi,Vayne,Twisted Fate|Draven=Spear of Shojin+Infinity Edge+Last Whisper;Braum=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Kai'Sa=Guinsoo's Rageblade
-Juggernaut Vayne|A|Vayne,Zac,Yorick,Gnar,Olaf,Taric,Graves,Pyke|Vayne=Guinsoo's Rageblade+Last Whisper+Giant Slayer;Zac=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Rock Aurora|A|Aurora,Alistar,Bard,Galio,Swain,Locke,Mel,Pyke|Aurora=Nashor's Tooth+Striker's Flail+Jeweled Gauntlet;Alistar=Protector's Vow+Spirit Visage;Bard=Morellonomicon
-Ashe Reroll|A|Ashe,Annie,Lulu,Zac,Taric,Yorick,Syndra,Ziggs|Ashe=Deathblade+Infinity Edge+Last Whisper;Annie=Gargoyle Stoneplate+Spirit Visage+Crownguard;Lulu=Spear of Shojin+Archangel's Staff+Blue Buff
-Gu Feng Xayah|A|Xayah,Wukong,Illaoi,Lucian,Bard,Galio,Yone,Yuumi|Xayah=Last Whisper+Spear of Shojin+Infinity Edge;Wukong=Gargoyle Stoneplate+Spirit Visage+Crownguard;Yuumi=Morellonomicon
-Vladimir Zeri|A|Vladimir,Zeri,Rell,Nasus,Bard,Galio,K'Sante,Nunu & Willump,Smeech|Vladimir=Spear of Shojin+Jeweled Gauntlet+Nashor's Tooth;Zeri=Last Whisper+Spear of Shojin+Infinity Edge;Rell=Gargoyle Stoneplate+Warmog's Armor+Crownguard;Bard=Morellonomicon
-Zeri Mundo|A|Zeri,Dr. Mundo,Jax,Bard,Galio,Leona,Nunu & Willump,Vi,Smeech|Zeri=Infinity Edge+Spear of Shojin+Striker's Flail;Dr. Mundo=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Nunu & Willump=Morellonomicon;Smeech=Bloodthirster+Sterak's Gage
-Viego Slayer Reroll|A|Viego,Amumu,Briar,Garen,Camille,Kayn,Yone,Yasuo|Viego=Edge of Night+Infinity Edge+Hand of Justice;Amumu=Gargoyle Stoneplate+Crownguard+Warmog's Armor;Briar=Sterak's Gage+Bloodthirster
-Ionic Spark Jinx|A|Jinx,Shyvana,Elise,Annie,Tibbers,Aurora,Xayah,Gwen|Jinx=Guinsoo's Rageblade+Infinity Edge+Kraken's Fury;Shyvana=Gargoyle Stoneplate+Spirit Visage+Crownguard;Aurora=Morellonomicon;Xayah=Last Whisper
-Classical Jhin|B|Jhin,Thresh,Vladimir,Lucian,Nasus,Galio,K'Sante,Mel|Jhin=Deathblade+Infinity Edge+Last Whisper;Thresh=Gargoyle Stoneplate+Crownguard+Spirit Visage;Vladimir=Morellonomicon
-Jazz Jinx|B|Jinx,Shyvana,Yuumi,Annie,Lucian,Braum,Galio,Mel|Jinx=Guinsoo's Rageblade+Infinity Edge+Last Whisper;Shyvana=Gargoyle Stoneplate+Spirit Visage+Crownguard;Yuumi=Spear of Shojin+Jeweled Gauntlet;Mel=Morellonomicon
-Heartsteel Yone|B|Yone,Leona,Aphelios,Kayn,Sett,Ezreal,K'Sante,Alune|Yone=Bloodthirster+Sterak's Gage+Edge of Night;Leona=Gargoyle Stoneplate+Spirit Visage+Sunfire Cape;Aphelios=Last Whisper
-Senna Reroll|B|Senna,Amumu,Yasuo,Ekko,Kennen,Yone,Akali (True Damage),Xayah|Senna=Spear of Shojin+Infinity Edge+Last Whisper;Amumu=Gargoyle Stoneplate+Spirit Visage+Crownguard;Akali (True Damage)=Morellonomicon
-Draven Viego Reroll|B|Draven,Viego,Braum,Garen,Yorick,Yone,Gnar,Twisted Fate|Draven=Blue Buff+Infinity Edge+Last Whisper;Viego=Sterak's Gage;Braum=Gargoyle Stoneplate+Crownguard+Warmog's Armor
-Hyperpop Reroll|B|Ziggs,Kobuko,Seraphine,Lulu,Tristana,Swain,Garen,Teemo|Ziggs=Guinsoo's Rageblade+Jeweled Gauntlet+Striker's Flail;Kobuko=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Seraphine=Void Staff
-K/DA Reroll|B|Neeko,Lillia,Gragas,Seraphine,Evelynn,Leona,Ekko,Akali (K/DA)|Neeko=Spear of Shojin+Jeweled Gauntlet+Striker's Flail;Gragas=Gargoyle Stoneplate+Spirit Visage+Crownguard;Seraphine=Void Staff
-Malzahar Reroll|C|Malzahar,Amumu,Braum,Leona,Ekko,Neeko,Lux,Alune|Malzahar=Jeweled Gauntlet+Rabadon's Deathcap+Striker's Flail;Amumu=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Alune=Morellonomicon
-Bard Reroll|C|Bard,Amumu,K'Sante,Vi,Swain,Jax,Galio,Mel|Bard=Jeweled Gauntlet+Striker's Flail+Nashor's Tooth;Amumu=Gargoyle Stoneplate+Spirit Visage+Crownguard;Mel=Void Staff
-Renegade Graves|C|Graves,Zac,Taric,Braum,Evelynn,Aurora,Yorick,Pyke|Graves=Hand of Justice+Striker's Flail+Last Whisper;Zac=Crownguard+Gargoyle Stoneplate+Warmog's Armor;Aurora=Morellonomicon
-Juggernaut Gnar Reroll|C|Gnar,Taric,Olaf,Braum,Yorick,Zac,Annie,Draven|Gnar=Guinsoo's Rageblade+Infinity Edge+Last Whisper;Taric=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Olaf=Guinsoo's Rageblade
-Encore Ezreal Reroll|D|Ezreal,Nasus,Lucian,K'Sante,Sett,Galio,Yuumi,Jhin|Ezreal=Blue Buff+Infinity Edge+Striker's Flail;Nasus=Crownguard+Gargoyle Stoneplate+Warmog's Armor;Lucian=Last Whisper
-Heartsteel Aphelios|D|Aphelios,Dr. Mundo,Kayn,Sett,Ezreal,K'Sante,Alune,Leona,Yone|Aphelios=Guinsoo's Rageblade+Infinity Edge+Kraken's Fury;Dr. Mundo=Gargoyle Stoneplate+Spirit Visage+Evenshroud;Alune=Morellonomicon
+Jazz Ahri|B|Ahri,Leona,Garen,K'Sante,Galio,Yuumi,Lucian,Illaoi|Ahri=Spear of Shojin+Striker's Flail+Jeweled Gauntlet;Garen=Sterak's Gage+Gargoyle Stoneplate;Yuumi=Spear of Shojin+Morellonomicon+Void Staff;Leona=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
+Qiyana Reroll|S|Qiyana,Evelynn,Gragas,Ekko,Kennen,Graves,Aurora,K'Sante|Qiyana=Deathblade+Edge of Night+Hand of Justice;Gragas=Gargoyle Stoneplate+Evenshroud+Crownguard;Evelynn=Nashor's Tooth+Jeweled Gauntlet+Rabadon's Deathcap;Ekko=Gargoyle Stoneplate+Evenshroud+Crownguard;Graves=Last Whisper+Sterak's Gage+Hand of Justice
+Jax Reroll|S|Jax,Seraphine,Nasus,K'Sante,Lillia,Kennen,Leona,Vi|Jax=Bloodthirster+Spear of Shojin+Titan's Resolve;Nasus=Spirit Visage+Crownguard+Warmog's Armor;Seraphine=Spear of Shojin+Morellonomicon+Void Staff;Leona=Steadfast Heart+Warmog's Armor+Titan's Resolve;Vi=Sterak's Gage+Bloodthirster+Titan's Resolve
+Heartsteel Aphelios Yone|C|Aphelios,K'Sante,Yone,Leona,Alune,Sett,Kayn,Ezreal|Aphelios=Infinity Edge+Kraken's Fury+Guinsoo's Rageblade;Leona=Gargoyle Stoneplate+Spirit Visage+Evenshroud;Yone=Infinity Edge+Sterak's Gage+Edge of Night;K'Sante=Spirit Visage+Protector's Vow+Gargoyle Stoneplate
+Swiftstriker Kayle|B|Kayle,Yorick,Olaf,Swain,Bard,Galio,Locke,Mel|Kayle=Striker's Flail+Jeweled Gauntlet+Guinsoo's Rageblade;Yorick=Warmog's Armor+Spirit Visage+Gargoyle Stoneplate;Bard=Spear of Shojin+Morellonomicon+Void Staff;Locke=Jeweled Gauntlet+Hand of Justice+Bloodthirster;Mel=Void Staff+Spear of Shojin+Morellonomicon
+Juggernaut Vayne|A|Vayne,Yorick,Olaf,Zac,Pyke,Graves,Twisted Fate,Taric|Vayne=Infinity Edge+Kraken's Fury+Guinsoo's Rageblade;Zac=Gargoyle Stoneplate+Spirit Visage+Protector's Vow;Yorick=Warmog's Armor+Spirit Visage+Evenshroud;Pyke=Edge of Night+Hand of Justice+Sterak's Gage;Graves=Sterak's Gage+Hand of Justice+Deathblade
+Rock Aurora|A|Aurora,Alistar,Pyke,Swain,Bard,Galio,Locke,Mel|Aurora=Striker's Flail+Jeweled Gauntlet+Nashor's Tooth;Pyke=Edge of Night+Hand of Justice+Sterak's Gage;Bard=Spear of Shojin+Morellonomicon+Void Staff;Locke=Ionic Spark+Jeweled Gauntlet+Bloodthirster
+Draven Reroll|S|Draven,Braum,Kai'Sa,Vayne,Illaoi,Olaf,Swain,Twisted Fate|Draven=Infinity Edge+Spear of Shojin+Striker's Flail;Braum=Crownguard+Spirit Visage+Gargoyle Stoneplate;Kai'Sa=Giant Slayer+Kraken's Fury+Guinsoo's Rageblade;Vayne=Guinsoo's Rageblade+Last Whisper+Kraken's Fury;Swain=Warmog's Armor+Evenshroud+Spirit Visage
+Jazz Jinx|C|Jinx,Shyvana,Lucian,Annie,Galio,Yuumi,Braum,Mel|Jinx=Infinity Edge+Last Whisper+Guinsoo's Rageblade;Shyvana=Crownguard+Spirit Visage+Gargoyle Stoneplate;Yuumi=Jeweled Gauntlet+Spear of Shojin+Blue Buff;Braum=Evenshroud+Gargoyle Stoneplate+Protector's Vow;Mel=Void Staff+Spear of Shojin+Morellonomicon
+Ionic Spark Jinx|A|Jinx,Shyvana,Gwen,Annie,Tibbers,Miss Fortune,Elise,Aurora|Jinx=Infinity Edge+Last Whisper+Guinsoo's Rageblade;Shyvana=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Gwen=Jeweled Gauntlet+Void Staff+Morellonomicon;Miss Fortune=Last Whisper+Infinity Edge+Spear of Shojin;Aurora=Jeweled Gauntlet+Spear of Shojin+Morellonomicon
+Gu Feng Xayah|S|Xayah,Wukong,Janna,Lee Sin,Miss Fortune,K'Sante,Leona,Lucian|Xayah=Infinity Edge+Spear of Shojin+Last Whisper;Wukong=Gargoyle Stoneplate+Spirit Visage+Protector's Vow;Janna=Morellonomicon+Red Buff+Adaptive Helm;Lee Sin=Sterak's Gage+Bloodthirster+Edge of Night
+Classical Jhin|C|Jhin,Thresh,Vladimir,Lucian,Nasus,Galio,K'Sante,Mel|Jhin=Deathblade+Infinity Edge+Last Whisper;Thresh=Crownguard+Spirit Visage+Gargoyle Stoneplate;Vladimir=Spear of Shojin+Morellonomicon+Jeweled Gauntlet
+Pentakill Mordekaiser|B|Mordekaiser,Yorick,Olaf,Viego,Karthus,Garen,Kayle,Nidalee|Mordekaiser=Bloodthirster+Edge of Night+Guinsoo's Rageblade;Yorick=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Garen=Sterak's Gage+Gargoyle Stoneplate+Warmog's Armor;Kayle=Void Staff+Jeweled Gauntlet+Red Buff;Nidalee=Jeweled Gauntlet+Rabadon's Deathcap+Void Staff
+Senna Reroll|A|Senna,Yasuo,Ekko,Akali (True Damage),Amumu,Kennen,Miss Fortune,Yone|Senna=Infinity Edge+Spear of Shojin;Amumu=Gargoyle Stoneplate+Crownguard+Spirit Visage;Yasuo=Sterak's Gage+Infinity Edge+Edge of Night;Ekko=Gargoyle Stoneplate+Crownguard+Evenshroud;Akali (True Damage)=Jeweled Gauntlet+Edge of Night+Hand of Justice
+Vladimir Fast 9|B|Vladimir,Smeech,Galio,Rell,K'Sante,Bard,Swain,Mel|Vladimir=Spear of Shojin+Jeweled Gauntlet+Blue Buff;Rell=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Smeech=Sterak's Gage+Bloodthirster+Titan's Resolve
+Ashe Reroll|B|Ashe,Annie,Taric,Lulu,Ziggs,Syndra,Zac,Yorick|Ashe=Deathblade+Infinity Edge+Last Whisper;Annie=Crownguard+Gargoyle Stoneplate;Taric=Spirit Visage+Evenshroud+Sunfire Cape;Lulu=Spear of Shojin+Archangel's Staff+Blue Buff
+Zeri Mundo|A|Zeri,Galio,Nunu & Willump,Jax,Vi,Smeech,Leona,Rell|Zeri=Infinity Edge+Spear of Shojin+Last Whisper;Rell=Gargoyle Stoneplate+Crownguard+Warmog's Armor;Vi=Sterak's Gage+Titan's Resolve+Bloodthirster;Smeech=Sterak's Gage+Titan's Resolve+Bloodthirster;Leona=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
+Viego Slayer Reroll|B|Viego,Yasuo,Kayn,Yone,Garen,Briar,Amumu,K'Sante|Viego=Infinity Edge+Hand of Justice+Deathblade;Amumu=Gargoyle Stoneplate+Spirit Visage+Crownguard;Yasuo=Infinity Edge+Hand of Justice+Deathblade;Yone=Last Whisper+Infinity Edge+Bloodthirster;Briar=Sterak's Gage+Bloodthirster+Hand of Justice
+Beach Pop Taliyah|B|Taliyah,Zac,Taric,Renekton,Graves,Yuumi,Syndra,Pyke|Taliyah=Spear of Shojin+Void Staff+Jeweled Gauntlet;Zac=Gargoyle Stoneplate+Spirit Visage+Crownguard;Graves=Sterak's Gage+Hand of Justice+Last Whisper;Yuumi=Spear of Shojin+Morellonomicon+Void Staff;Pyke=Edge of Night+Hand of Justice+Sterak's Gage
+Bard Reroll|B|Bard,Galio,Swain,Lucian,Mel,Jax,K'Sante,Ezreal|Bard=Jeweled Gauntlet+Spear of Shojin+Morellonomicon;Galio=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor;Swain=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage;Lucian=Infinity Edge+Spear of Shojin+Deathblade;Mel=Spear of Shojin+Morellonomicon+Void Staff
+Malzahar Reroll|B|Malzahar,Ekko,Alune,Amumu,Lux,Neeko,Braum,Baron Nashor|Malzahar=Jeweled Gauntlet+Rabadon's Deathcap+Striker's Flail;Amumu=Gargoyle Stoneplate+Titan's Resolve+Spirit Visage;Ekko=Gargoyle Stoneplate+Evenshroud+Crownguard;Alune=Jeweled Gauntlet+Morellonomicon+Spear of Shojin;Baron Nashor=Sterak's Gage+Bloodthirster+Titan's Resolve
+Hyperpop Reroll|A|Teemo,Kobuko,Lulu,Ziggs,Tristana,Swain,Seraphine,Garen|Teemo=Rabadon's Deathcap+Blue Buff+Jeweled Gauntlet;Kobuko=Gargoyle Stoneplate+Spirit Visage+Crownguard;Lulu=Spear of Shojin+Archangel's Staff+Blue Buff;Ziggs=Guinsoo's Rageblade+Rabadon's Deathcap+Giant Slayer;Seraphine=Spear of Shojin+Morellonomicon+Void Staff
+Illaoi Reroll|C|Illaoi,Renekton,Yuumi,Galio,Sett,Braum,Renata Glasc,Swain|Illaoi=Protector's Vow+Gargoyle Stoneplate+Spirit Visage;Renekton=Hand of Justice+Adaptive Helm+Infinity Edge;Renata Glasc=Archangel's Staff+Hextech Gunblade+Blue Buff
 """
 
-# TFT Academy's best items per champion, patch 19.2b. Where they give the same
-# item twice it is listed once.
+# What pros put on each champion most often, patch 19.2
 BIS = """
-Elise=Gargoyle Stoneplate+Warmog's Armor+Protector's Vow
-Gnar=Guinsoo's Rageblade+Kraken's Fury+Giant Slayer
-Katarina=Jeweled Gauntlet+Hand of Justice+Edge of Night
-Kayn=Infinity Edge+Hand of Justice+Sterak's Gage
-Kennen=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
-Kobuko=Gargoyle Stoneplate+Spirit Visage
-Lillia=Gargoyle Stoneplate+Warmog's Armor+Crownguard
-Neeko=Jeweled Gauntlet+Striker's Flail+Spear of Shojin
-Olaf=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
-Sett=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
-Taric=Gargoyle Stoneplate+Warmog's Armor+Crownguard
-Varus=Infinity Edge+Striker's Flail+Spear of Shojin
-Yunara=Guinsoo's Rageblade+Kraken's Fury+Infinity Edge
-Ziggs=Guinsoo's Rageblade+Jeweled Gauntlet+Striker's Flail
-Zoe=Jeweled Gauntlet+Striker's Flail+Spear of Shojin
-Annie=Gargoyle Stoneplate+Warmog's Armor+Crownguard
-Ashe=Kraken's Fury+Last Whisper+Infinity Edge
-Camille=Infinity Edge+Bloodthirster+Titan's Resolve
-Ezreal=Infinity Edge+Striker's Flail+Blue Buff
-Gragas=Gargoyle Stoneplate+Crownguard+Warmog's Armor
-Illaoi=Gargoyle Stoneplate+Protector's Vow+Spirit Visage
+Elise=Crownguard+Spirit Visage+Gargoyle Stoneplate
+Gnar=Red Buff+Giant Slayer+Guinsoo's Rageblade
+Katarina=Edge of Night+Jeweled Gauntlet+Rabadon's Deathcap
+Kayn=Hand of Justice+Sterak's Gage+Infinity Edge
+Kennen=Spirit Visage+Steadfast Heart+Jeweled Gauntlet
+Kobuko=Gargoyle Stoneplate+Spirit Visage+Crownguard
+Lillia=Ionic Spark+Titan's Resolve+Gargoyle Stoneplate
+Neeko=Striker's Flail+Jeweled Gauntlet+Spear of Shojin
+Olaf=Sunfire Cape+Warmog's Armor+Gargoyle Stoneplate
+Sett=Evenshroud+Sunfire Cape+Gargoyle Stoneplate
+Taric=Spirit Visage+Evenshroud+Sunfire Cape
+Varus=Spear of Shojin+Infinity Edge+Giant Slayer
+Yunara=Kraken's Fury+Guinsoo's Rageblade+Giant Slayer
+Ziggs=Guinsoo's Rageblade+Rabadon's Deathcap+Giant Slayer
+Zoe=Archangel's Staff+Blue Buff+Jeweled Gauntlet
+Annie=Crownguard+Gargoyle Stoneplate
+Ashe=Deathblade+Infinity Edge+Last Whisper
+Camille=Infinity Edge+Titan's Resolve+Hand of Justice
+Ezreal=Blue Buff+Deathblade+Infinity Edge
+Gragas=Gargoyle Stoneplate+Evenshroud+Crownguard
+Illaoi=Protector's Vow+Gargoyle Stoneplate+Spirit Visage
 Jax=Bloodthirster+Spear of Shojin+Titan's Resolve
-Karthus=Jeweled Gauntlet+Striker's Flail+Spear of Shojin
-Lucian=Infinity Edge+Striker's Flail+Spear of Shojin
-Lulu=Blue Buff+Archangel's Staff+Adaptive Helm
-Lux=Jeweled Gauntlet+Striker's Flail+Rabadon's Deathcap
-Nasus=Crownguard+Spirit Visage+Titan's Resolve
-Qiyana=Hand of Justice+Edge of Night
-Renata Glasc=Archangel's Staff+Blue Buff+Hextech Gunblade
-Renekton=Gargoyle Stoneplate+Warmog's Armor+Crownguard
-Samira=Spear of Shojin+Striker's Flail+Deathblade
-Seraphine=Void Staff+Morellonomicon+Spear of Shojin
-Tristana=Guinsoo's Rageblade+Deathblade+Infinity Edge
-Amumu=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Bard=Jeweled Gauntlet+Nashor's Tooth+Striker's Flail
-Braum=Gargoyle Stoneplate+Crownguard+Warmog's Armor
-Briar=Sterak's Gage+Deathblade+Bloodthirster
-Draven=Blue Buff+Infinity Edge+Striker's Flail
-Ekko=Crownguard+Gargoyle Stoneplate+Spirit Visage
-Evelynn=Jeweled Gauntlet+Hand of Justice+Striker's Flail
+Karthus=Giant Slayer+Jeweled Gauntlet+Spear of Shojin
+Lucian=Infinity Edge+Spear of Shojin+Deathblade
+Lulu=Spear of Shojin+Archangel's Staff+Blue Buff
+Lux=Rabadon's Deathcap+Striker's Flail+Jeweled Gauntlet
+Nasus=Spirit Visage+Crownguard+Warmog's Armor
+Qiyana=Deathblade+Edge of Night+Hand of Justice
+Renata Glasc=Archangel's Staff+Hextech Gunblade+Blue Buff
+Renekton=Hand of Justice+Adaptive Helm+Infinity Edge
+Samira=Spear of Shojin+Striker's Flail+Last Whisper
+Seraphine=Spear of Shojin+Morellonomicon+Void Staff
+Tristana=Deathblade+Giant Slayer+Guinsoo's Rageblade
+Amumu=Crownguard+Spirit Visage+Gargoyle Stoneplate
+Bard=Spear of Shojin+Morellonomicon+Void Staff
+Braum=Crownguard+Spirit Visage+Gargoyle Stoneplate
+Briar=Sterak's Gage+Bloodthirster+Hand of Justice
+Draven=Infinity Edge+Spear of Shojin+Last Whisper
+Ekko=Gargoyle Stoneplate+Evenshroud+Crownguard
+Evelynn=Nashor's Tooth+Jeweled Gauntlet+Rabadon's Deathcap
 Galio=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor
-K'Sante=Gargoyle Stoneplate+Warmog's Armor+Crownguard
-Kai'Sa=Guinsoo's Rageblade+Infinity Edge+Deathblade
-Malzahar=Jeweled Gauntlet+Striker's Flail+Rabadon's Deathcap
-Senna=Spear of Shojin+Infinity Edge
-Swain=Gargoyle Stoneplate+Warmog's Armor+Protector's Vow
-Syndra=Blue Buff+Rabadon's Deathcap+Jeweled Gauntlet
-Tibbers=Crownguard+Gargoyle Stoneplate+Warmog's Armor
-Viego=Infinity Edge+Hand of Justice+Striker's Flail
-Ahri=Spear of Shojin+Jeweled Gauntlet+Striker's Flail
+K'Sante=Spirit Visage+Gargoyle Stoneplate+Protector's Vow
+Kai'Sa=Giant Slayer+Kraken's Fury+Guinsoo's Rageblade
+Malzahar=Jeweled Gauntlet+Rabadon's Deathcap+Striker's Flail
+Senna=Infinity Edge+Spear of Shojin
+Swain=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
+Syndra=Rabadon's Deathcap+Jeweled Gauntlet+Blue Buff
+Tibbers=Ionic Spark+Sunfire Cape+Adaptive Helm
+Viego=Infinity Edge+Hand of Justice+Deathblade
+Ahri=Spear of Shojin+Striker's Flail+Jeweled Gauntlet
 Alistar=Protector's Vow
-Alune=Morellonomicon+Void Staff+Adaptive Helm
-Aurora=Blue Buff+Jeweled Gauntlet+Striker's Flail
-Garen=Sterak's Gage+Crownguard
-Graves=Hand of Justice+Sterak's Gage+Striker's Flail
-Jhin=Infinity Edge+Last Whisper+Deathblade
-Jinx=Guinsoo's Rageblade+Infinity Edge+Striker's Flail
-Kayle=Guinsoo's Rageblade+Jeweled Gauntlet+Striker's Flail
-Leona=Warmog's Armor+Gargoyle Stoneplate+Crownguard
-Locke=Jeweled Gauntlet+Hand of Justice+Rabadon's Deathcap
-Mel=Void Staff+Morellonomicon+Adaptive Helm
-Shyvana=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Thresh=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Vayne=Guinsoo's Rageblade+Kraken's Fury
-Wukong=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Xayah=Blue Buff+Infinity Edge+Striker's Flail
-Yasuo=Edge of Night+Infinity Edge+Spear of Shojin
-Yone=Bloodthirster+Sterak's Gage+Titan's Resolve
-Yorick=Protector's Vow+Gargoyle Stoneplate+Crownguard
-Yuumi=Jeweled Gauntlet+Blue Buff+Rabadon's Deathcap
-Zac=Gargoyle Stoneplate+Spirit Visage+Crownguard
-Akali (K/DA)=Red Buff+Sterak's Gage+Edge of Night
-Akali (True Damage)=Hand of Justice+Jeweled Gauntlet+Edge of Night
-Aphelios=Guinsoo's Rageblade+Kraken's Fury+Giant Slayer
-Dr. Mundo=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor
-Gwen=Jeweled Gauntlet+Hand of Justice+Void Staff
-Janna=Adaptive Helm+Morellonomicon+Void Staff
-Lee Sin=Bloodthirster+Edge of Night+Spear of Shojin
-Miss Fortune=Blue Buff+Infinity Edge+Striker's Flail
-Mordekaiser=Edge of Night+Guinsoo's Rageblade+Bloodthirster
-Nidalee=Jeweled Gauntlet+Hand of Justice+Rabadon's Deathcap
-Nunu & Willump=Void Staff+Morellonomicon+Adaptive Helm
-Pyke=Hand of Justice+Sterak's Gage+Edge of Night
-Rell=Gargoyle Stoneplate+Spirit Visage+Protector's Vow
-Taliyah=Blue Buff+Jeweled Gauntlet+Rabadon's Deathcap
-Teemo=Spear of Shojin+Jeweled Gauntlet+Striker's Flail
-Twisted Fate=Guinsoo's Rageblade+Void Staff+Rabadon's Deathcap
-Vi=Sterak's Gage+Edge of Night+Titan's Resolve
-Vladimir=Morellonomicon+Adaptive Helm+Void Staff
-Zeri=Spear of Shojin+Infinity Edge+Striker's Flail
-Baron Nashor=Infinity Edge+Blue Buff+Striker's Flail
-Rakan=Protector's Vow+Morellonomicon+Ionic Spark
-Smeech=Bloodthirster+Titan's Resolve+Deathblade
+Alune=Jeweled Gauntlet+Morellonomicon+Spear of Shojin
+Aurora=Striker's Flail+Jeweled Gauntlet+Nashor's Tooth
+Garen=Sterak's Gage+Gargoyle Stoneplate
+Graves=Sterak's Gage+Hand of Justice+Deathblade
+Jhin=Deathblade+Infinity Edge+Last Whisper
+Jinx=Infinity Edge+Last Whisper+Guinsoo's Rageblade
+Kayle=Striker's Flail+Jeweled Gauntlet+Guinsoo's Rageblade
+Leona=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
+Locke=Jeweled Gauntlet+Bloodthirster+Hand of Justice
+Mel=Spear of Shojin+Morellonomicon+Void Staff
+Shyvana=Crownguard+Spirit Visage+Gargoyle Stoneplate
+Thresh=Crownguard+Spirit Visage+Gargoyle Stoneplate
+Vayne=Infinity Edge+Kraken's Fury+Guinsoo's Rageblade
+Wukong=Gargoyle Stoneplate+Spirit Visage+Protector's Vow
+Xayah=Infinity Edge+Spear of Shojin+Last Whisper
+Yasuo=Infinity Edge+Sterak's Gage+Hand of Justice
+Yone=Infinity Edge+Sterak's Gage+Last Whisper
+Yorick=Warmog's Armor+Spirit Visage+Gargoyle Stoneplate
+Yuumi=Spear of Shojin+Morellonomicon+Void Staff
+Zac=Warmog's Armor+Spirit Visage+Gargoyle Stoneplate
+Akali (K/DA)=Red Buff+Edge of Night+Hand of Justice
+Akali (True Damage)=Jeweled Gauntlet+Edge of Night+Hand of Justice
+Aphelios=Infinity Edge+Kraken's Fury+Guinsoo's Rageblade
+Dr. Mundo=Gargoyle Stoneplate+Warmog's Armor+Spirit Visage
+Gwen=Jeweled Gauntlet+Void Staff+Morellonomicon
+Janna=Morellonomicon+Blue Buff+Spear of Shojin
+Lee Sin=Sterak's Gage+Bloodthirster+Edge of Night
+Miss Fortune=Last Whisper+Infinity Edge+Spear of Shojin
+Mordekaiser=Bloodthirster+Edge of Night+Guinsoo's Rageblade
+Nidalee=Jeweled Gauntlet+Spear of Shojin+Rabadon's Deathcap
+Nunu & Willump=Morellonomicon+Adaptive Helm+Bloodthirster
+Pyke=Edge of Night+Hand of Justice+Sterak's Gage
+Rell=Gargoyle Stoneplate+Spirit Visage+Warmog's Armor
+Taliyah=Spear of Shojin+Jeweled Gauntlet+Void Staff
+Teemo=Rabadon's Deathcap+Blue Buff+Jeweled Gauntlet
+Twisted Fate=Guinsoo's Rageblade+Void Staff+Jeweled Gauntlet
+Vi=Sterak's Gage+Bloodthirster+Titan's Resolve
+Vladimir=Spear of Shojin+Jeweled Gauntlet+Blue Buff
+Zeri=Infinity Edge+Spear of Shojin+Last Whisper
+Baron Nashor=Sterak's Gage+Bloodthirster+Titan's Resolve
+Rakan=Morellonomicon+Void Staff+Red Buff
+Smeech=Sterak's Gage+Edge of Night+Bloodthirster
 Sona=Adaptive Helm+Blue Buff+Jeweled Gauntlet
 """
 
-# Sologesang's boards per level: comp|level:units;level:units (a level can have
+# Most played boards per level: comp|level:units;level:units (a level can have
 # more than one version)
 BOARDS = """
-Swiftstriker Kayle|4:Olaf,Annie,Karthus,Gnar;5:Taric,Olaf,Annie,Karthus,Gnar;6:Gragas,Taric,Olaf,Annie,Karthus,Gnar;7:Galio,Swain,Olaf,Annie,Bard,Karthus,Kayle;8:Olaf,Swain,Galio,Locke,Yorick,Bard,Mel,Kayle;9:Olaf,Swain,Galio,Locke,Yorick,Bard,Mel,Smeech,Kayle
-Jax Reroll|6:Nasus,K'Sante,Lillia,Kennen,Seraphine,Jax;6:Nasus,K'Sante,Lillia,Jax,Renata Glasc,Syndra;7:Nasus,Leona,K'Sante,Lillia,Kennen,Seraphine,Jax;7:Nasus,Leona,Lillia,K'Sante,Kennen,Jax,Renata Glasc;8:Nasus,Leona,K'Sante,Lillia,Kennen,Vi,Seraphine,Jax;9:Nasus,Leona,K'Sante,Lillia,Kennen,Vi,Vladimir,Seraphine,Jax
-Jazz Ahri|4:Kobuko,Elise,Yunara,Ziggs;5:Annie,Kobuko,Elise,Yunara,Ziggs;6:Ekko,Annie,Kobuko,Elise,Yunara,Ziggs;7:Ekko,Annie,Kobuko,Elise,Lux,Yunara,Ziggs;8:Galio,Illaoi,K'Sante,Leona,Garen,Lucian,Yuumi,Ahri;8:K'Sante,Viego,Leona,Yone,Garen,Alune,Malzahar,Ahri;8:Galio,Swain,K'Sante,Leona,Garen,Bard,Mel,Ahri;9:Galio,Illaoi,K'Sante,Leona,Garen,Lucian,Yuumi,Smeech,Ahri
-Qiyana Reroll|6:Qiyana,Gragas,Kennen,Evelynn,Ekko,K'Sante;7:Qiyana,Gragas,Kennen,Evelynn,Ekko,K'Sante,Aurora;8:Qiyana,Gragas,Kennen,Evelynn,Ekko,K'Sante,Graves,Aurora
-Draven Reroll|7:Olaf,Swain,Illaoi,Braum,Vayne,Kai'Sa,Draven;8:Olaf,Swain,Illaoi,Braum,Vayne,Kai'Sa,Draven,Twisted Fate
-Juggernaut Vayne|4:Taric,Olaf,Samira,Gnar;5:Taric,Olaf,Karthus,Samira,Gnar;6:Braum,Annie,Taric,Olaf,Samira,Gnar;7:Braum,Taric,Olaf,Zac,Draven,Gnar,Vayne;8:Graves,Zac,Yorick,Taric,Olaf,Vayne,Pyke,Gnar;8:Braum,Olaf,Yorick,Zac,Gnar,Kai'Sa,Vayne,Draven;9:Graves,Zac,Yorick,Taric,Olaf,Vayne,Twisted Fate,Pyke,Gnar
-Rock Aurora|4:Elise,Kobuko,Yunara,Ziggs;5:Annie,Elise,Kobuko,Yunara,Ziggs;6:Swain,Annie,Elise,Kobuko,Yunara,Ziggs;7:Galio,Swain,Annie,Elise,Kobuko,Yunara,Ziggs;8:Alistar,Locke,Galio,Swain,Aurora,Mel,Pyke,Bard;9:Alistar,Locke,Galio,Swain,Aurora,Mel,Pyke,Zeri,Bard
-Ashe Reroll|6:Annie,Taric,Syndra,Ziggs,Ashe,Lulu;7:Annie,Zac,Taric,Syndra,Ziggs,Ashe,Lulu;8:Annie,Zac,Taric,Yorick,Syndra,Ziggs,Ashe,Lulu
-Gu Feng Xayah|8:Wukong,Illaoi,Galio,Bard,Lucian,Yone,Yuumi,Xayah;9:Wukong,Illaoi,Galio,Rell,Lucian,Yone,Yuumi,Smeech,Xayah
-Vladimir Zeri|9:Rell,Nasus,Nunu & Willump,Smeech,K'Sante,Galio,Vladimir,Bard,Zeri;10:Rell,Nasus,Nunu & Willump,Smeech,Galio,K'Sante,Vladimir,Bard,Lucian,Zeri
-Zeri Mundo|9:Leona,Jax,Galio,Vi,Dr. Mundo,Nunu & Willump,Smeech,Bard,Zeri;9:Dr. Mundo,Leona,Zac,Jax,Rell,Vi,Vladimir,Mel,Zeri;10:Leona,Jax,Rell,Galio,Vi,Dr. Mundo,Nunu & Willump,Smeech,Bard,Zeri
-Viego Slayer Reroll|7:Amumu,Briar,Viego,Yasuo,Kayn,Yone,Camille;8:Amumu,Garen,Camille,Kayn,Yone,Yasuo,Briar,Viego
-Ionic Spark Jinx|8:Annie,Shyvana,Elise,Gwen,Tibbers,Aurora,Xayah,Jinx;9:K'Sante,Shyvana,Tibbers,Gwen,Nunu & Willump,Pyke,Aurora,Miss Fortune,Jinx;9:Annie,Shyvana,Tibbers,Gwen,Elise,Vi,Aurora,Miss Fortune,Jinx
-Classical Jhin|4:Nasus,Katarina,Renata Glasc,Samira;5:Kennen,Nasus,Katarina,Renata Glasc,Samira;6:K'Sante,Nasus,Katarina,Viego,Renata Glasc,Samira;7:Galio,Nasus,K'Sante,Thresh,Viego,Katarina,Renata Glasc;8:Thresh,Vladimir,Galio,Lucian,Nasus,K'Sante,Mel,Jhin;9:Thresh,Vladimir,Galio,Lucian,Nasus,K'Sante,Mel,Smeech,Jhin
-Jazz Jinx|4:Kobuko,Elise,Yunara,Ziggs;5:Kobuko,Annie,Elise,Ziggs,Yunara;6:Taric,Kobuko,Annie,Elise,Ziggs,Yunara;7:Braum,Galio,Kobuko,Annie,Elise,Lucian,Jinx;8:Braum,Annie,Galio,Shyvana,Yuumi,Lucian,Mel,Jinx;9:Braum,Annie,Galio,Smeech,Shyvana,Yuumi,Lucian,Mel,Jinx
-Heartsteel Yone|4:Sett,Katarina,Elise,Kayn;5:Sett,Katarina,Elise,Ezreal,Kayn;6:K'Sante,Katarina,Sett,Elise,Nasus,Kayn;7:K'Sante,Katarina,Sett,Nasus,Ezreal,Alune,Kayn;8:K'Sante,Kayn,Sett,Leona,Yone,Ezreal,Alune,Aphelios;9:K'Sante,Sett,Kayn,Dr. Mundo,Leona,Yone,Ezreal,Alune,Aphelios
-Senna Reroll|7:Amumu,Yasuo,Ekko,Kennen,Akali (True Damage),Xayah,Senna;8:Amumu,Yasuo,Ekko,Kennen,Yone,Akali (True Damage),Xayah,Senna;9:Amumu,Yasuo,Ekko,Kennen,Yone,Vi,Akali (True Damage),Xayah,Senna
-Draven Viego Reroll|7:Braum,Garen,Yorick,Yone,Viego,Gnar,Draven;8:Braum,Garen,Yorick,Yone,Viego,Gnar,Twisted Fate,Draven
-Hyperpop Reroll|5:Kobuko,Ziggs,Seraphine,Lulu,Tristana;6:Kobuko,Swain,Ziggs,Seraphine,Tristana,Lulu;7:Kobuko,Swain,Teemo,Seraphine,Ziggs,Tristana,Lulu;8:Kobuko,Swain,Garen,Teemo,Seraphine,Ziggs,Tristana,Lulu;9:Kobuko,Swain,Garen,Rell,Teemo,Seraphine,Ziggs,Tristana,Lulu
-K/DA Reroll|5:Gragas,Ekko,Lillia,Neeko,Seraphine;6:Gragas,Evelynn,Ekko,Lillia,Neeko,Seraphine;7:Evelynn,Gragas,Leona,Ekko,Lillia,Neeko,Seraphine;8:Evelynn,Gragas,Leona,Ekko,Lillia,Akali (K/DA),Neeko,Seraphine;9:Evelynn,Gragas,Leona,Ekko,Lillia,Rell,Akali (K/DA),Neeko,Seraphine
-Malzahar Reroll|7:Amumu,Braum,Ekko,Neeko,Lux,Alune,Malzahar;8:Amumu,Braum,Leona,Ekko,Neeko,Lux,Alune,Malzahar;9:Amumu,Braum,Ekko,Neeko,Lux,Alune,Baron Nashor,Malzahar
-Bard Reroll|7:Amumu,K'Sante,Swain,Jax,Galio,Bard,Mel;8:Amumu,K'Sante,Vi,Swain,Jax,Galio,Bard,Mel
-Renegade Graves|8:Zac,Yorick,Evelynn,Graves,Braum,Pyke,Taric,Aurora;9:Zac,Yorick,Evelynn,Graves,Vi,Pyke,Taric,Aurora,Samira
-Juggernaut Gnar Reroll|5:Braum,Annie,Taric,Olaf,Gnar;6:Braum,Annie,Taric,Olaf,Karthus,Gnar;7:Braum,Yorick,Zac,Annie,Taric,Olaf,Gnar;8:Braum,Yorick,Zac,Annie,Taric,Olaf,Draven,Gnar
-Encore Ezreal Reroll|6:Nasus,K'Sante,Sett,Galio,Ezreal,Lucian;7:Nasus,K'Sante,Sett,Galio,Ezreal,Lucian,Jhin;8:Nasus,K'Sante,Sett,Galio,Ezreal,Lucian,Yuumi,Jhin
-Heartsteel Aphelios|9:Kayn,Sett,Ezreal,K'Sante,Alune,Leona,Yone,Aphelios,Dr. Mundo
+Jazz Ahri|4:Elise,Ziggs,Kayn,Sett;5:Ziggs,Illaoi,Kobuko,Sett,Swain;6:Swain,Ziggs,Illaoi,Sett,Elise,Lux;7:Illaoi,Sett,Swain,Galio,Ziggs,Karthus,Elise;8:Ahri,Leona,Garen,K'Sante,Galio,Yuumi,Lucian,Illaoi;9:Leona,Ahri,K'Sante,Garen,Galio,Yuumi,Lucian,Illaoi,Smeech
+Qiyana Reroll|4:Qiyana,Evelynn,Kennen,Gragas;5:Qiyana,Evelynn,Kennen,Gragas,Lillia;6:Evelynn,Qiyana,Kennen,Ekko,Gragas,K'Sante;7:Ekko,Evelynn,Gragas,Qiyana,Kennen,K'Sante,Aurora;8:Evelynn,Qiyana,Ekko,Gragas,Kennen,Aurora,Graves,Leona;9:Evelynn,Qiyana,Ekko,Gragas,Graves,Kennen,Aurora,Leona,Pyke
+Jax Reroll|4:Seraphine,Jax,Kennen,Nasus;5:Seraphine,Jax,Lillia,Kennen,Nasus;6:Jax,Seraphine,Nasus,Kennen,Lillia,K'Sante;7:K'Sante,Nasus,Jax,Seraphine,Lillia,Kennen,Leona;8:Jax,Seraphine,Lillia,Nasus,K'Sante,Leona,Kennen,Vi;9:Jax,K'Sante,Nasus,Seraphine,Vi,Leona,Lillia,Kennen,Vladimir
+Heartsteel Aphelios Yone|4:Sett,Kayn,Elise,Ezreal;5:Sett,Kayn,Ezreal,Elise,K'Sante;6:Sett,Kayn,Ezreal,K'Sante,Elise,Katarina;7:Sett,Kayn,K'Sante,Ezreal,Elise,Alune,Yone;8:K'Sante,Yone,Alune,Leona,Aphelios,Kayn,Sett,Ezreal;9:K'Sante,Aphelios,Yone,Leona,Alune,Sett,Kayn,Ezreal,Nunu & Willump
+Swiftstriker Kayle|4:Yunara,Ziggs,Annie,Olaf;5:Ziggs,Yunara,Annie,Olaf,Jax;6:Ziggs,Yunara,Olaf,Annie,Karthus,Jax;7:Kayle,Ziggs,Swain,Olaf,Karthus,Bard,Annie;8:Kayle,Olaf,Yorick,Locke,Swain,Bard,Galio,Mel;9:Kayle,Yorick,Olaf,Swain,Bard,Locke,Galio,Mel,Smeech
+Juggernaut Vayne|4:Olaf,Gnar,Taric,Kayn;5:Olaf,Taric,Gnar,Samira,Draven;6:Olaf,Gnar,Taric,Draven,Samira,Illaoi;7:Olaf,Gnar,Taric,Draven,Vayne,Kai'Sa,Viego;8:Vayne,Olaf,Yorick,Zac,Pyke,Taric,Graves,Gnar;9:Vayne,Olaf,Yorick,Zac,Pyke,Twisted Fate,Graves,Taric,Gnar
+Rock Aurora|4:Sett,Olaf,Karthus,Yunara;5:Ziggs,Yunara,Bard,Sett,Olaf;6:Ziggs,Yunara,Bard,Annie,Sett,Karthus;7:Ziggs,Bard,Galio,Swain,Yunara,Annie,Karthus;8:Aurora,Pyke,Alistar,Bard,Galio,Swain,Locke,Mel;9:Aurora,Pyke,Alistar,Swain,Galio,Bard,Locke,Mel,Nunu & Willump
+Draven Reroll|4:Olaf,Gnar,Kai'Sa,Taric;5:Olaf,Gnar,Kai'Sa,Sett,Braum;6:Olaf,Gnar,Kai'Sa,Draven,Braum,Sett;7:Braum,Kai'Sa,Draven,Vayne,Olaf,Swain,Illaoi;8:Draven,Braum,Kai'Sa,Vayne,Illaoi,Olaf,Twisted Fate,Swain;9:Draven,Braum,Kai'Sa,Vayne,Twisted Fate,Illaoi,Olaf,Swain,Gragas
+Jazz Jinx|4:Elise,Yunara,Ziggs,Sett;5:Elise,Yunara,Annie,Ziggs,Sett;6:Yunara,Elise,Annie,Sett,Ziggs,Galio;7:Annie,Elise,Sett,Jinx,Galio,Yunara,Lucian;8:Shyvana,Jinx,Lucian,Galio,Annie,Yuumi,Braum,Mel;9:Jinx,Annie,Lucian,Shyvana,Galio,Braum,Yuumi,Mel,Smeech
+Ionic Spark Jinx|4:Annie,Yunara,Elise,Olaf;5:Annie,Elise,Yunara,Tibbers,Lux;6:Annie,Briar,Elise,Lux,Yunara,Ziggs;7:Annie,Elise,Tibbers,Yunara,Jinx,Briar,Lux;8:Jinx,Shyvana,Elise,Annie,Gwen,Tibbers,Aurora,Miss Fortune;9:Shyvana,Gwen,Jinx,Annie,Tibbers,Miss Fortune,Elise,Nunu & Willump,Aurora
+Gu Feng Xayah|4:Elise,Sett,Kayn,Kennen;5:Annie,Elise,Sett,Yunara,Ziggs;6:Xayah,Kennen,Annie,Qiyana,Taric,Elise;7:Xayah,Wukong,Sett,Lucian,Senna,Taric,Kennen;8:Xayah,Wukong,Janna,K'Sante,Leona,Lee Sin,Alune,Galio;9:Xayah,Wukong,Janna,Lee Sin,Miss Fortune,K'Sante,Leona,Alune,Lucian
+Classical Jhin|4:Katarina,Nasus,Renata Glasc,Samira;5:K'Sante,Katarina,Nasus,Renata Glasc,Samira;6:Galio,K'Sante,Nasus,Renata Glasc,Samira,Thresh;7:Galio,Jhin,K'Sante,Lucian,Nasus,Thresh,Vladimir;8:Jhin,Thresh,Vladimir,Lucian,Galio,Nasus,K'Sante,Mel;9:Jhin,Thresh,Vladimir,Nasus,Lucian,Galio,K'Sante,Mel,Smeech
+Pentakill Mordekaiser|4:Gnar,Olaf,Karthus,Taric;5:Gnar,Olaf,Taric,Karthus,Kennen;6:Annie,Gnar,Karthus,Kayn,Olaf,Viego;7:Olaf,Karthus,Kayle,Annie,Viego,Yorick,Gnar;8:Mordekaiser,Yorick,Olaf,Viego,Karthus,Kayle,Garen,Gnar;9:Mordekaiser,Yorick,Olaf,Viego,Karthus,Garen,Kayle,Nidalee,Mel
+Senna Reroll|4:Kennen,Senna,Ekko,Qiyana;5:Senna,Kennen,Ekko,Qiyana,Amumu;6:Senna,Kennen,Ekko,Qiyana,Amumu,Lillia;7:Senna,Ekko,Amumu,Yasuo,Kennen,Qiyana,Miss Fortune;8:Senna,Yasuo,Ekko,Akali (True Damage),Amumu,Kennen,Miss Fortune,Yone;9:Senna,Akali (True Damage),Yasuo,Ekko,Amumu,Kennen,Miss Fortune,Yone,K'Sante
+Vladimir Fast 9|4:Ziggs,Sett,Zoe,Katarina;5:Ziggs,Sett,Zoe,Bard,Galio;6:Ziggs,Sett,Zoe,Kobuko,Kayn,Bard;7:Ziggs,Galio,Mel,Sett,Zoe,Kobuko,Renata Glasc;8:Vladimir,K'Sante,Mel,Thresh,Shyvana,Nasus,Galio,Jax;9:Vladimir,Smeech,K'Sante,Galio,Bard,Thresh,Mel,Swain,Rell
+Ashe Reroll|4:Annie,Ashe,Taric,Ziggs;5:Annie,Ashe,Lulu,Taric,Ziggs;6:Annie,Ashe,Lulu,Syndra,Taric,Ziggs;7:Annie,Ashe,Lulu,Syndra,Taric,Zac,Ziggs;8:Ashe,Taric,Lulu,Ziggs,Zac,Annie,Syndra,Yorick;9:Zac,Taric,Ashe,Ziggs,Lulu,Annie,Syndra,Taliyah,Vi
+Zeri Mundo|4:Annie,Gnar,Karthus,Olaf;5:Annie,Elise,Sett,Yunara,Ziggs;6:Ekko,Evelynn,Gragas,K'Sante,Kennen,Qiyana;7:Braum,Draven,Illaoi,Kai'Sa,Olaf,Swain,Vayne;8:Bard,Dr. Mundo,Galio,Jax,Leona,Nunu & Willump,Vi,Zeri;9:Zeri,Vi,Galio,Jax,Leona,Nunu & Willump,Bard,Smeech,Dr. Mundo
+Viego Slayer Reroll|4:Camille,Katarina,Kayn,Viego;5:Amumu,Briar,Camille,Kayn,Viego;6:Amumu,Briar,Camille,Katarina,Kayn,Viego;7:Amumu,Briar,Camille,Kayn,Viego,Yasuo,Yone;8:Viego,Yone,Yasuo,Kayn,Garen,K'Sante,Amumu,Briar;9:Yasuo,Yone,Viego,Kayn,Garen,K'Sante,Leona,Briar,Nidalee
+Beach Pop Taliyah|4:Annie,Renekton,Taric,Zoe;5:Ashe,Renekton,Syndra,Taric,Zoe;6:Annie,Illaoi,Renekton,Syndra,Taric,Zoe;7:Ashe,Illaoi,Renekton,Syndra,Taric,Zac,Zoe;8:Zac,Taliyah,Taric,Renekton,Yuumi,Graves,Illaoi,Zoe;9:Zac,Taliyah,Taric,Graves,Renekton,Yuumi,Syndra,Pyke,Illaoi
+Bard Reroll|4:Ezreal,Galio,Lucian,Sett;5:Bard,Galio,Jax,K'Sante,Swain;6:Amumu,Bard,Galio,Jax,K'Sante,Swain;7:Amumu,Bard,Galio,Jax,K'Sante,Mel,Swain;8:Bard,Galio,Swain,Mel,K'Sante,Jax,Lucian,Amumu;9:Bard,Galio,Swain,Mel,Jax,K'Sante,Lucian,Ziggs,Smeech
+Malzahar Reroll|4:Amumu,Lux,Malzahar,Neeko;5:Amumu,Ekko,Lux,Malzahar,Neeko;6:Amumu,Braum,Ekko,Lux,Malzahar,Neeko;7:Alune,Amumu,Braum,Ekko,Lux,Malzahar,Neeko;8:Malzahar,Ekko,Alune,Amumu,Lux,Braum,Neeko,Baron Nashor;9:Malzahar,Ekko,Alune,Baron Nashor,Amumu,Lux,Braum,Dr. Mundo,Neeko
+Hyperpop Reroll|4:Kobuko,Lulu,Seraphine,Ziggs;5:Kobuko,Lulu,Seraphine,Tristana,Ziggs;6:Kobuko,Lulu,Seraphine,Swain,Tristana,Ziggs;7:Kobuko,Lulu,Seraphine,Swain,Teemo,Tristana,Ziggs;8:Ziggs,Swain,Teemo,Kobuko,Tristana,Lulu,Seraphine,Garen;9:Teemo,Lulu,Kobuko,Ziggs,Tristana,Swain,Garen,Seraphine,Nidalee
+Illaoi Reroll|4:Renekton,Zoe,Illaoi,Yunara;5:Renekton,Ashe,Illaoi,Zoe,Yunara;6:Renekton,Illaoi,Ashe,Taric,Zoe,Yunara;7:Renekton,Illaoi,Zoe,Ashe,Taric,Yunara,Renata Glasc;8:Illaoi,Renekton,Galio,Swain,Braum,Shyvana,Sett,Renata Glasc;9:Illaoi,Renekton,Yuumi,Sett,Braum,Swain,Renata Glasc,Thresh,Galio
 """
 
-# Artifacts, radiants and emblems by TFT Academy's tier list
+# Artifacts, radiants and emblems: tiers by the average place of the pros' boards that held
+# them, pulled toward 4.45 when there are few
 SPECIALS = {
- "artifact": {"S": "Horizon Focus|Eternal Pact|Titanic Hydra|Gold Collector|Lich Bane|Hellfire Hatchet|Talisman of Ascension",
-  "A": "Gambler's Blade|Blighting Jewel|Silvermere Dawn|Dawncore|Mogul's Mail|Wit's End|Statikk Shiv|Mittens|Lightshield Crest",
-  "B": "Infinity Force|Void Gauntlet|Cappa Juice|Hullcrusher|Fishbones|Flickerblades|The Indomitable|Luden's Tempest|Manazane|Seeker's Armguard",
-  "C": "Forbidden Idol|Aegis of Dusk|Aegis of Dawn|Rapid Firecannon|Zhonya's Paradox|Death's Defiance"},
- "radiant": {"S": "Hand of Justice|Blue Buff|Spirit Visage|Giant Slayer|Striker's Flail|Infinity Edge|Guinsoo's Rageblade|Hextech Gunblade|Jeweled Gauntlet|Sterak's Gage|Thief's Gloves",
-  "A": "Spear of Shojin|Ionic Spark|Morellonomicon|Warmog's Armor|Kraken's Fury|Rabadon's Deathcap|Red Buff|Edge of Night|Deathblade|Sunfire Cape|Archangel's Staff|Last Whisper|Crownguard",
-  "B": "Bramble Vest|Adaptive Helm|Void Staff|Gargoyle Stoneplate|Titan's Resolve|Quicksilver|Bloodthirster|Steadfast Heart|Nashor's Tooth",
-  "C": "Evenshroud|Dragon's Claw|Protector's Vow"},
- "emblem": {"S": "Choreographer|Juggernaut|Swiftstriker|Bodyguard|Illbeats|Renegade|Frontman",
-  "A": "Pentakill|Beach Pop|Prodigy|K/DA|True Damage", "B": "Ionic Spark|Rock|Heartsteel|Jazz|Slayer",
-  "C": "Manager|Arcanist|Hitmaker|Classical|Hyperpop"}}
+ "artifact": {
+  "S": "Titanic Hydra|Horizon Focus|Gambler's Blade|Blighting Jewel|Silvermere Dawn|Dawncore",
+  "A": "Seeker's Armguard|Gold Collector|Hellfire Hatchet|Lich Bane|Wit's End|Eternal Pact|Death's Defiance|Fishbones|Statikk Shiv|Hullcrusher",
+  "B": "Cappa Juice|Mogul's Mail|Lightshield Crest|Mittens|Manazane|Aegis of Dawn|Void Gauntlet|Zhonya's Paradox|Talisman of Ascension",
+  "C": "Infinity Force|Aegis of Dusk|The Indomitable|Rapid Firecannon|Luden's Tempest|Flickerblades|Forbidden Idol"
+ },
+ "radiant": {
+  "S": "Blue Buff|Giant Slayer|Spear of Shojin|Striker's Flail|Thief's Gloves|Nashor's Tooth|Hextech Gunblade",
+  "A": "Rabadon's Deathcap|Hand of Justice|Edge of Night|Titan's Resolve|Red Buff|Infinity Edge|Kraken's Fury|Deathblade|Void Staff|Sterak's Gage|Protector's Vow",
+  "B": "Gargoyle Stoneplate|Steadfast Heart|Sunfire Cape|Morellonomicon|Bloodthirster|Dragon's Claw|Evenshroud|Guinsoo's Rageblade|Crownguard|Spirit Visage",
+  "C": "Jeweled Gauntlet|Archangel's Staff|Bramble Vest|Last Whisper|Quicksilver|Warmog's Armor|Ionic Spark|Adaptive Helm"
+ },
+ "emblem": {
+  "S": "Manager|Juggernaut|Hitmaker|Bodyguard",
+  "A": "K/DA|Choreographer|Frontman|Swiftstriker|Arcanist|Renegade|True Damage",
+  "B": "Pentakill|Illbeats|Heartsteel|Rock|Ionic Spark|Jazz",
+  "C": "Beach Pop|Prodigy|Slayer|Classical|Hyperpop"
+ }
+}
 
 # What kind of champion the other artifacts are for, by what they do. Our own reading
 ARTIFACT_KIND = {n: kind for kind, names in {
@@ -190,13 +189,43 @@ ARTIFACT_KIND = {n: kind for kind, names in {
     "ad": "Wit's End|Mittens|Hullcrusher|Fishbones|Flickerblades|Rapid Firecannon|Death's Defiance|Infinity Force",
     "ap": "Lich Bane|Statikk Shiv|Luden's Tempest|Seeker's Armguard|Forbidden Idol|Zhonya's Paradox"}.items() for n in names.split("|")}
 
-# Who uses an artifact best, strongest first: Sologesang's artifact sheet, and
-# Kaiweng's guides for Vayne, Graves and Ahri
+# Who pros put an artifact on most, at least 5 times
 ARTIFACT_USERS = {
- "Blighting Jewel": "Renata Glasc,Seraphine,Malzahar,Ahri,Mel,Teemo", "Dawncore": "Jax,Ahri",
- "Eternal Pact": "Seraphine,Ziggs,Neeko,Ahri,Malzahar,Teemo", "Gold Collector": "Jinx,Jhin,Draven,Zeri,Vayne",
- "Hellfire Hatchet": "Graves", "Horizon Focus": "Amumu,Alistar", "Silvermere Dawn": "Senna,Smeech",
- "Titanic Hydra": "Graves,Vayne", "Gambler's Blade": "Vayne", "Manazane": "Ahri"}
+ "Horizon Focus": "Alistar,Amumu,Braum,Zac",
+ "Eternal Pact": "Ahri,Seraphine,Yuumi",
+ "Titanic Hydra": "Kai'Sa,Graves",
+ "Gold Collector": "Qiyana,Jinx,Aphelios,Jhin,Draven",
+ "Lich Bane": "Jax,Evelynn,Yuumi,Ahri",
+ "Hellfire Hatchet": "Graves,Kai'Sa",
+ "Talisman of Ascension": "Seraphine,Jax,Vayne",
+ "Gambler's Blade": "Kai'Sa,Kayle,Twisted Fate,Vayne,Aphelios",
+ "Blighting Jewel": "Seraphine,Mel",
+ "Silvermere Dawn": "Senna,Qiyana,Draven,Pyke",
+ "Dawncore": "Ahri,Jax,Evelynn",
+ "Mogul's Mail": "Amumu,Wukong,Yorick,Rell,Leona",
+ "Wit's End": "Jax",
+ "Statikk Shiv": "Kayle",
+ "Mittens": "Graves,Qiyana,Nunu & Willump",
+ "Lightshield Crest": "Leona,Nasus,Shyvana,Yorick,Zac",
+ "Infinity Force": "Graves,Pyke,Locke,Yone",
+ "Cappa Juice": "Kai'Sa",
+ "Hullcrusher": "Braum",
+ "Fishbones": "Qiyana,Xayah",
+ "Flickerblades": "Kai'Sa,Kayle,Vayne,Jinx,Aphelios",
+ "The Indomitable": "Zac",
+ "Manazane": "Aurora,Seraphine",
+ "Seeker's Armguard": "Jax,Evelynn,Mordekaiser",
+ "Forbidden Idol": "Shyvana",
+ "Aegis of Dusk": "Nasus",
+ "Aegis of Dawn": "Amumu,Zac",
+ "Rapid Firecannon": "Qiyana,Jax",
+ "Zhonya's Paradox": "Mordekaiser",
+ "Death's Defiance": "Graves,Qiyana"
+}
+
+
+# Champions whose items come from the pros' games. The rest have too few, so MetaTFT's ladder fills in
+PRO = frozenset(['Ahri', 'Akali (True Damage)', 'Alistar', 'Alune', 'Amumu', 'Annie', 'Aphelios', 'Ashe', 'Aurora', 'Bard', 'Braum', 'Briar', 'Dr. Mundo', 'Draven', 'Ekko', 'Evelynn', 'Galio', 'Garen', 'Gragas', 'Graves', 'Gwen', 'Illaoi', 'Janna', 'Jax', 'Jhin', 'Jinx', "K'Sante", "Kai'Sa", 'Kayle', 'Kennen', 'Kobuko', 'Lee Sin', 'Leona', 'Lillia', 'Locke', 'Lucian', 'Lulu', 'Malzahar', 'Mel', 'Miss Fortune', 'Mordekaiser', 'Nasus', 'Nidalee', 'Nunu & Willump', 'Pyke', 'Qiyana', 'Rakan', 'Rell', 'Renekton', 'Senna', 'Seraphine', 'Shyvana', 'Smeech', 'Sona', 'Swain', 'Taliyah', 'Taric', 'Thresh', 'Tibbers', 'Twisted Fate', 'Vayne', 'Vi', 'Viego', 'Vladimir', 'Wukong', 'Xayah', 'Yasuo', 'Yone', 'Yorick', 'Yuumi', 'Zac', 'Zeri'])
 
 
 def boards(champions):
@@ -224,14 +253,13 @@ def parse(champions, items):
         name, tier, units, builds = line.split("|")
         units, builds = units.split(","), dict(build(b) for b in builds.split(";"))
         assert all(u in champions for u in units) and units[0] in builds, name
-        assert VOTES[name][0] == tier, name
-        tier, value = opinion(name)
+        value = "DCBAS".index(tier)
         comps.append({"name": name, "tier": tier, "value": value,
-                      "units": units, "carry": units[0], "builds": builds})
+                      "units": units, "carry": units[0], "carry2": SECOND.get(name), "builds": builds})
         for u, b in builds.items():
             if len(b) > len(best.get(u, ())):    # the fullest build, best comp first
                 best[u] = b
-    # Everybody else gets TFT Academy's best items for that champion. A lone
+    # Everybody else gets what pros put on that champion most. A lone
     # item from a comp only makes sense inside that comp.
     best = {u: b for u, b in best.items() if len(b) > 1}
     for line in BIS.strip().splitlines():
@@ -241,37 +269,67 @@ def parse(champions, items):
     return comps, best
 
 
-# Stage plans condensed from TFT Academy's comp guides (Frodan and Dishsoap's
-# site), patch 19.2b, read December 24, 2026.
+# Stage plans from many players' games, patch 19.2; each comp's "source" says whose
 # comp|style|what to roll for|stage 2|stage 3|stage 4 and later
 PLANS = """
-Hyperpop Reroll|reroll1|Ziggs,Kobuko,Seraphine,Lulu|Reroll 4 times before the carousel to unlock Seraphine. Always field every Hyperpop you have. Items go on Ziggs and Kobuko|Slow roll above 50 gold at level 5 for Ziggs, Kobuko, Seraphine and Lulu. Finish three items on Ziggs and on Kobuko|After your fourth 3-star, level up for more front line. A 2-star Teemo with items caps the board
-Jax Reroll|reroll2|Jax,Nasus,Seraphine|Reroll 4 times before the carousel to unlock Seraphine. Best items go on Jax|Level 6, roll for 2-star upgrades and win streak. Then slow roll above 50 gold for 3 stars|Six Bodyguards as soon as you can. Look for Vi, and Zeri at the end
-Qiyana Reroll|reroll2|Qiyana,Gragas,Evelynn|Win streak with early items and upgrades, otherwise lose streak|Level 6, roll for 2-star upgrades and win streak. Then slow roll above 50 gold for 3 stars|Finish the 3-stars, then level for more front line and Renegades. Akali caps the board
-Ashe Reroll|reroll2|Ashe,Lulu,Annie|Tank items and Lulu items first|Level 6, roll for 2-star upgrades and win streak. Then slow roll above 50 gold for 3 stars|Finish the 3-stars, then level for more Juggernauts
-Draven Reroll|reroll3|Draven,Kai'Sa,Braum|Play for a win streak and put every item on Draven or Kai'Sa|Add Trickshots and front line. Finish one carry and a tank before the second carry|2-star carries and a 2-star tank by 4-1. Then save up and slow roll for 3 stars
-K/DA Reroll|reroll1|Neeko,Lillia,Seraphine|Reroll 4 times before the carousel to unlock Seraphine. Don't buy XP|Slow roll above 50 gold at level 5. After your first 3-star 1-cost, go 6 and roll for 2-costs|After Gragas 3 go 7 and roll for Evelynn 3. Akali 2 caps the board
-Swiftstriker Kayle|fast8|Kayle,Yorick|Any winning AP opener. Put Kayle's items to use early|Keep the win streak with your strongest board. Unlock Kayle early if you are ahead|Fast 8 for Kayle 2 and an upgraded front line. Then push 9 for Smeech
-Viego Slayer Reroll|reroll3|Viego,Briar,Amumu|A Viego opener that wins. Take swords from carousels|Add Slayers and front line. Finish one carry and a tank first|Viego 2, Briar 2 and Amumu 2 by 4-1. Then save up and slow roll for 3 stars
-Rock Aurora|fast8|Aurora,Locke,Alistar|Use all AP items and play for a win streak. Any upgraded opener works|Save gold to unlock Pyke|Unlock Pyke before you roll at 8. Get Aurora 2, Locke 2 and a tank, then go 9
-Juggernaut Vayne|fast8|Vayne,Yorick,Zac|Win streak with a Rageblade opener, ideally Pentakill or Juggernauts. Prefer an item augment on 2-1|Prefer an economy augment on 3-2, so you can go 7 early and unlock Vayne and Pyke|Level and roll for Vayne 2 and four Trickshots. Go 9 once your item holders are upgraded
-Classical Jhin|fast8|Jhin,Thresh,Mel|Play Classical early, ideally with Renata and Nasus|Level up, add front line and save hard. Unlock Thresh mid-stage if you can|Level 8 on 4-1 or 4-2 with Thresh unlocked. Get Jhin 2, Thresh 2 and Mel, then go 9
-Gu Feng Xayah|fast8|Xayah,Wukong|Only commit with an early Xayah while ahead. Avoid it on a lose streak|Field Xayah as soon as possible and build interest|Level 8, roll until Xayah 2 and Wukong 2, then push 9
-Malzahar Reroll|reroll3|Malzahar,Amumu,Ekko|A Malzahar opener that wins. Take rods from carousels|Add Prodigies and front line. Finish Malzahar's items this stage|Malzahar 2 and a 2-star tank by 4-1. Then save up and slow roll for 3 stars
-Ionic Spark Jinx|fast8|Jinx,Shyvana|Upgraded Ionic Spark opener, with items on Yunara|If far ahead, go 7 early to unlock Jinx|Level 8 for Jinx 2 and Shyvana 2. Aurora holds items until Gwen
-Jazz Ahri|fast8|Ahri,Yuumi,Garen|Any upgraded AP opener. Put the items on it now|Add Arcanists and front line as you level. Cheap units get sold later|Level 8, roll only until Ahri 2, Yuumi 2 and a 2-star front liner are stable. Then go 9 for Smeech
-Jazz Jinx|fast8|Jinx,Shyvana,Yuumi|Upgraded AP opener and win streak. Don't be greedy with items|Move into Arcanists and front line. Focus on gold and items|Roll for Jinx 2 and an upgraded front line. Pick Yuumi or Mel and commit. Then go 9
-Senna Reroll|reroll3|Senna,Amumu,Ekko|Play standard while you win|Add front line and keep the streak|Senna 2 and a 2-star tank by 4-1. Then go for 3 stars, or level for 5-costs
-Bard Reroll|reroll3|Bard,Galio,Lucian|A Bard opener that wins. Any upgraded tank in front|Add Jazz and front line. Finish Bard's items this stage|Bard 2 and a 2-star tank by 4-1. Then save up and slow roll for 3 stars
-Vladimir Zeri|fast9|Vladimir,Zeri,Rell|||While healthy, accept losses in stage 4 and save. Level 9 on 5-1 or 5-2 with about 70 gold left to roll
-Zeri Mundo|fast9|Zeri,Dr. Mundo,Smeech|||
-Heartsteel Yone|fast8|Yone,Leona,Aphelios|||
-Draven Viego Reroll|reroll3|Draven,Viego,Braum|||
-Renegade Graves|fast8|Graves,Zac,Yorick|||
-Juggernaut Gnar Reroll|reroll1|Gnar,Olaf,Taric|||
-Encore Ezreal Reroll|reroll2|Ezreal,Lucian,Nasus|||
-Heartsteel Aphelios|fast9|Aphelios,Dr. Mundo,Alune|||
+Jazz Ahri|fast8|Ahri,Yuumi,Garen|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Ahri, Yuumi, Garen. 74% of this comp's rolls are at level 8, 21% at 9
+Qiyana Reroll|reroll2|Qiyana,Evelynn,Gragas,Ekko|Level 5 on 2-5. Buy Qiyana, Evelynn, Gragas, Ekko|Level 6 on 3-2. Roll at level 6 for Qiyana, Evelynn, Gragas, Ekko: 52% of this comp's rolls are there|After the 3-stars, level 7 on 4-2, level 8 on 5-5, level 9 on 6-5
+Jax Reroll|reroll2|Jax,Seraphine,Nasus,Lillia,Kennen|Level 5 on 2-7. Buy Jax, Seraphine, Nasus, Lillia, Kennen|Level 6 on 3-2. Roll at level 6 for Jax, Seraphine, Nasus, Lillia, Kennen: 64% of this comp's rolls are there|After the 3-stars, level 7 on 4-5, level 8 on 5-2, level 9 on 6-1
+Heartsteel Aphelios Yone|fast8|Aphelios,Yone,Leona|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Aphelios, Yone, Leona. 52% of this comp's rolls are at level 8, 40% at 9
+Swiftstriker Kayle|fast8|Kayle,Yorick|Level 5 on 2-5. Save gold|Level 6 on 3-1, level 7 on 3-3. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Kayle, Yorick. 68% of this comp's rolls are at level 8, 27% at 9
+Juggernaut Vayne|fast8|Vayne,Zac|Level 5 on 2-5. Save gold|Level 6 on 3-1, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-3. Roll for Vayne, Zac. 63% of this comp's rolls are at level 8, 29% at 9
+Rock Aurora|fast8|Aurora,Alistar|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Aurora, Alistar. 79% of this comp's rolls are at level 8, 19% at 9
+Draven Reroll|reroll3|Draven,Kai'Sa,Braum|Level 5 on 2-5. Buy Draven, Kai'Sa, Braum|Level 6 on 3-2, level 7 on 3-5. Roll at level 7 for Draven, Kai'Sa, Braum: 85% of this comp's rolls are there|After the 3-stars, level 8 on 5-5, level 9 on 6-5
+Jazz Jinx|fast8|Jinx,Yuumi,Shyvana|Level 5 on 2-5. Save gold|Level 6 on 3-1, level 7 on 3-3. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Jinx, Yuumi, Shyvana. 69% of this comp's rolls are at level 8, 25% at 9
+Ionic Spark Jinx|fast8|Jinx,Gwen,Shyvana|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Jinx, Gwen, Shyvana. 45% of this comp's rolls are at level 8, 42% at 9
+Gu Feng Xayah|fast8|Xayah,Wukong|Level 4 on 2-1, level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Xayah, Wukong. 49% of this comp's rolls are at level 8, 42% at 9
+Classical Jhin|fast8|Jhin,Thresh|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-6. Don't roll yet|Level 8 on 4-2, level 9 on 5-3. Roll for Jhin, Thresh. 63% of this comp's rolls are at level 8, 30% at 9
+Pentakill Mordekaiser|fast8|Mordekaiser,Yorick|Level 4 on 2-1, level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-2. Roll for Mordekaiser, Yorick. 44% of this comp's rolls are at level 8, 44% at 9
+Senna Reroll|reroll3|Senna,Amumu,Ekko|Level 5 on 2-5. Buy Senna, Amumu, Ekko|Level 6 on 3-2, level 7 on 3-5. Roll at level 7 for Senna, Amumu, Ekko: 76% of this comp's rolls are there|After the 3-stars, level 8 on 5-1, level 9 on 5-5
+Vladimir Fast 9|fast9|Vladimir,Rell|Level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-1, level 9 on 5-1. Roll for Vladimir, Rell. Most rolls are at level 9 (72%)
+Ashe Reroll|reroll2|Ashe,Lulu,Annie,Taric,Ziggs|Level 5 on 3-1. Buy Ashe, Lulu, Annie, Taric, Ziggs|Level 6 on 3-2. Roll at level 6 for Ashe, Lulu, Annie, Taric, Ziggs: 82% of this comp's rolls are there|After the 3-stars, level 7 on 5-1, level 8 on 6-1
+Zeri Mundo|fast9|Zeri,Rell|Level 4 on 2-1, level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-1. Roll for Zeri, Rell. Most rolls are at level 9 (49%)
+Viego Slayer Reroll|reroll3|Viego,Amumu,Briar|Level 4 on 2-1, level 5 on 2-5. Buy Viego, Amumu, Briar|Level 6 on 3-2, level 7 on 3-5. Roll at level 7 for Viego, Amumu, Briar: 60% of this comp's rolls are there|After the 3-stars, level 8 on 4-2, level 9 on 5-6
+Beach Pop Taliyah|fast8|Taliyah,Zac|Level 4 on 2-2, level 5 on 2-5. Save gold|Level 6 on 3-2, level 7 on 3-5. Don't roll yet|Level 8 on 4-2, level 9 on 5-3. Roll for Taliyah, Zac. 57% of this comp's rolls are at level 8, 36% at 9
+Bard Reroll|reroll3|Bard|Level 4 on 2-2, level 5 on 3-1. Buy Bard|Level 6 on 3-2, level 7 on 4-1. Roll at level 7 for Bard: 77% of this comp's rolls are there|After the 3-stars, level 8 on 5-5
+Malzahar Reroll|reroll3|Malzahar,Amumu,Ekko|Level 4 on 2-1, level 5 on 3-1. Buy Malzahar, Amumu, Ekko|Level 6 on 3-2, level 7 on 3-6. Roll at level 7 for Malzahar, Amumu, Ekko: 77% of this comp's rolls are there|After the 3-stars, level 8 on 5-5, level 9 on 6-5
+Hyperpop Reroll|reroll1|Kobuko,Ziggs,Lulu,Seraphine,Tristana|Level 5 on 3-1. Buy Kobuko, Ziggs, Lulu, Seraphine, Tristana|Level 6 on 3-5. Roll at level 6 for Kobuko, Ziggs, Lulu, Seraphine, Tristana: 50% of this comp's rolls are there|After the 3-stars, level 7 on 4-6, level 8 on 5-2, level 9 on 6-1
+Illaoi Reroll|reroll2|Illaoi,Renekton|Level 4 on 2-3, level 5 on 3-1. Buy Illaoi, Renekton|Level 6 on 3-2. Roll at level 6 for Illaoi, Renekton: 72% of this comp's rolls are there|After the 3-stars, level 7 on 4-6, level 8 on 5-5, level 9 on 6-2
 """
+
+
+# Level curve and roll level per comp
+TIMING = {
+ 'Jazz Ahri': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': 'level timing: 42 recorded games of 9 strong players; roll level and shares: all ranks'},
+ 'Qiyana Reroll': {'curve': [((2, 5), 5), ((3, 2), 6), ((4, 2), 7), ((5, 5), 8), ((6, 5), 9)], 'roll_level': 6, 'source': 'level timing: 30 recorded games of 9 strong players; roll level and shares: all ranks'},
+ 'Jax Reroll': {'curve': [((2, 7), 5), ((3, 2), 6), ((4, 5), 7), ((5, 2), 8), ((6, 1), 9)], 'roll_level': 6, 'source': 'level timing: 28 recorded games of 9 strong players; roll level and shares: all ranks'},
+ 'Heartsteel Aphelios Yone': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': 'level timing: 31 recorded games of 8 strong players; roll level and shares: all ranks'},
+ 'Swiftstriker Kayle': {'curve': [((2, 5), 5), ((3, 1), 6), ((3, 3), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': 'level timing: 14 recorded games of 6 strong players; roll level and shares: all ranks'},
+ 'Juggernaut Vayne': {'curve': [((2, 5), 5), ((3, 1), 6), ((3, 5), 7), ((4, 2), 8), ((5, 3), 9)], 'roll_level': 8, 'source': 'level timing: 20 recorded games of 6 strong players; roll level and shares: all ranks'},
+ 'Rock Aurora': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': 'level timing: 24 recorded games of 7 strong players; roll level and shares: all ranks'},
+ 'Draven Reroll': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((5, 5), 8), ((6, 5), 9)], 'roll_level': 7, 'source': 'level timing: 25 recorded games of 7 strong players; roll level and shares: all ranks'},
+ 'Jazz Jinx': {'curve': [((2, 5), 5), ((3, 1), 6), ((3, 3), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': 'level timing: 15 recorded games of 7 strong players; roll level and shares: all ranks'},
+ 'Ionic Spark Jinx': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Gu Feng Xayah': {'curve': [((2, 1), 4), ((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Classical Jhin': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 6), 7), ((4, 2), 8), ((5, 3), 9)], 'roll_level': 8, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Pentakill Mordekaiser': {'curve': [((2, 1), 4), ((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 2), 9)], 'roll_level': 8, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Senna Reroll': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((5, 1), 8), ((5, 5), 9)], 'roll_level': 7, 'source': 'level timing: 14 recorded games of 6 strong players; roll level and shares: all ranks'},
+ 'Vladimir Fast 9': {'curve': [((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 1), 8), ((5, 1), 9)], 'roll_level': 9, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Ashe Reroll': {'curve': [((3, 1), 5), ((3, 2), 6), ((5, 1), 7), ((6, 1), 8)], 'roll_level': 6, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Zeri Mundo': {'curve': [((2, 1), 4), ((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 1), 9)], 'roll_level': 9, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Viego Slayer Reroll': {'curve': [((2, 1), 4), ((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 6), 9)], 'roll_level': 7, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Beach Pop Taliyah': {'curve': [((2, 2), 4), ((2, 5), 5), ((3, 2), 6), ((3, 5), 7), ((4, 2), 8), ((5, 3), 9)], 'roll_level': 8, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Bard Reroll': {'curve': [((2, 2), 4), ((3, 1), 5), ((3, 2), 6), ((4, 1), 7), ((5, 5), 8)], 'roll_level': 7, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Malzahar Reroll': {'curve': [((2, 1), 4), ((3, 1), 5), ((3, 2), 6), ((3, 6), 7), ((5, 5), 8), ((6, 5), 9)], 'roll_level': 7, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Hyperpop Reroll': {'curve': [((3, 1), 5), ((3, 5), 6), ((4, 6), 7), ((5, 2), 8), ((6, 1), 9)], 'roll_level': 6, 'source': "level and roll timing: all ranks, too few strong players' games"},
+ 'Illaoi Reroll': {'curve': [((2, 3), 4), ((3, 1), 5), ((3, 2), 6), ((4, 6), 7), ((5, 5), 8), ((6, 2), 9)], 'roll_level': 6, 'source': "level and roll timing: all ranks, too few strong players' games"},
+}
+# A second champion pros give three items; the comp counts when either holds them
+SECOND = {'Jazz Ahri': 'Yuumi', 'Qiyana Reroll': 'Evelynn', 'Jax Reroll': 'Seraphine', 'Heartsteel Aphelios Yone': 'Yone', 'Draven Reroll': "Kai'Sa", 'Jazz Jinx': 'Yuumi', 'Ionic Spark Jinx': 'Gwen', 'Viego Slayer Reroll': 'Yasuo'}
+
+# Who the pros really give three items in each comp: the share of their final boards where that
+# champion had them, only from half up (changes/pro-comps/items.json)
+FULL = {'Jazz Ahri': {'Ahri': 0.87, 'Yuumi': 0.58, 'Garen': 0.71}, 'Qiyana Reroll': {'Qiyana': 0.95, 'Evelynn': 0.92, 'Gragas': 0.64}, 'Jax Reroll': {'Jax': 0.97, 'Seraphine': 0.86, 'Nasus': 0.73}, 'Heartsteel Aphelios Yone': {'Aphelios': 0.89, 'Yone': 0.66}, 'Swiftstriker Kayle': {'Kayle': 0.99, 'Yorick': 0.79}, 'Juggernaut Vayne': {'Vayne': 0.98, 'Zac': 0.81, 'Graves': 0.69}, 'Rock Aurora': {'Aurora': 0.99, 'Alistar': 0.96}, 'Draven Reroll': {'Draven': 0.93, "Kai'Sa": 0.85, 'Braum': 0.73}, 'Jazz Jinx': {'Jinx': 0.9, 'Yuumi': 0.66, 'Shyvana': 0.82}, 'Ionic Spark Jinx': {'Jinx': 0.86, 'Gwen': 0.61, 'Shyvana': 0.88}, 'Gu Feng Xayah': {'Xayah': 0.99, 'Wukong': 0.88, 'Lee Sin': 0.58}, 'Classical Jhin': {'Jhin': 0.97, 'Thresh': 0.92, 'Vladimir': 0.71}, 'Pentakill Mordekaiser': {'Mordekaiser': 0.97, 'Yorick': 0.65}, 'Senna Reroll': {'Senna': 0.99, 'Amumu': 0.72, 'Yasuo': 0.64}, 'Vladimir Fast 9': {'Vladimir': 0.92, 'Smeech': 0.56}, 'Ashe Reroll': {'Ashe': 0.96, 'Annie': 0.85, 'Lulu': 0.78}, 'Zeri Mundo': {'Zeri': 0.99, 'Smeech': 0.54}, 'Viego Slayer Reroll': {'Viego': 0.54, 'Yasuo': 0.65, 'Yone': 0.54}, 'Beach Pop Taliyah': {'Taliyah': 0.83, 'Zac': 0.88, 'Graves': 0.63}, 'Bard Reroll': {'Bard': 0.86}, 'Malzahar Reroll': {'Malzahar': 1.0, 'Amumu': 0.78}, 'Hyperpop Reroll': {'Teemo': 0.95, 'Kobuko': 0.92, 'Seraphine': 0.74}, 'Illaoi Reroll': {'Illaoi': 0.94}}
 
 
 def plans(champions):
@@ -280,38 +338,24 @@ def plans(champions):
         name, style, roll, *stages = line.split("|")
         roll = roll.split(",")
         assert all(u in champions for u in roll), name
-        out[name] = {"style": style, "roll": roll, "stages": stages if any(stages) else []}
+        t = TIMING.get(name, {})
+        if stages and "too few" in t.get("source", ""):
+            stages[-1] += " (all ranks, not pros)"
+        out[name] = {"style": style, "roll": roll, "stages": stages if any(stages) else [], **t}
     return out
 
-# TFT Academy's augment tier list, patch 19.2b. Anything not listed is unrated.
+# Augment grades from many players: how boards that took one placed against the average, per rarity,
+# in games recorded by MetaBot Desktop. S is 0.28 places better or more, A 0.12 better, B at most 0.05
+# worse, C at most 0.22 worse, D beyond that. Under 40 games an augment gets no grade and isn't listed.
+# metabot.gg/en/TFT/19/augments, read December 31, 2026. Before this it was two players' tier list.
+
 AUGMENTS = {
- "S": """Cheat Code|Blind Box|Latent Forge|Small Grab Bag|Flowing Tears|Carve a Path|Branching Out+|Branching Out|World Tour|Silver Destiny++|Missed Connections|Rolling For Days|Blind Box II|Jeweled Lotus|Death by a Thousand Cuts|Promised Protection|Big Grab Bag|Arcane Viktor-y|Gold Destiny|Duo Queue|Swordsmith II|Staffsmith II|Spreading Roots|All That Shimmers+|Beltsmith II|Spreading Roots+|Jeweled Lotus II|Renegade Crown|Swiftstriker Crown|Cloning|Choreographer Crown|Illbeats Crown|We Stick Together|Radiant Relics|The Trait Tree+|The Trait Tree|Worth the Wait II|Booster Box|Buried Treasures III|Hold the Line|Shimmerscale Essence|Commerce Core|Tactician's Kitchen|Golden Gamble""",
- "A": """Swordsmith|Staffsmith|Fighter Flight|Beltsmith|Team Building|Twin Guardians|Caretaker's Ally|Pandora's Items|Extra Buckles|Boxing Lessons|Forge A Friend|Stats On Stats|3/4 Time|One, Two, Five!|Item Grab Bag|Crit Rune+|Tank Apprentice|Fighter Apprentice|Marksman Apprentice|Caster Apprentice|Feeling Lucky+|Knowledge Download|Capital Gains|Bundle o' Shrooms|The Drop|Partial Ascension|Glass Cannon|Find Your Center|Slice of Life|Silver Spoon|Young and Wild and Free|Patience Is A Virtue|Champ Delivery|Champ Delivery+|Champ Delivery++|Slightly Magic Roll|Kingslayer|Focused Fire|Makeshift Armor|Band of Thieves|Group Hug|Celestial Blessing|Late Game Specialist|Electrocharge|Future Focused|Quick Streaks|Expedition|Silver Destiny|Verticality|Strange Duet|Backup Bows|Pandora's Bench|Portable Forge|Cheat Code II|All That Shimmers|Booster Pack++|Gold Destiny+|Frontline Foundation|Construct a Companion|Fighter Flight II|Cybernetic Uplink|Cybernetic Implants|Spirit Of Redemption|Salvage Bin+|Salvage Bin|NO SCOUT NO PIVOT|Calculated Loss|Caretaker's Favor|Backline Blueprint|Group Hug II|Solo Plate|Exclusive Customization|Bundle o' Shrooms II|Battle of the Bands|Legion Of Threes|Seraphim's Staff|Early Learnings|Heroic Grab Bag++|Armor Stand|Double Trouble|It's Me, Baby|Epic Rolldown|High Rolling|Champion Airdrop|Gilded Steel|Forever Burning Brighter|Epoch+|Late Game Scaling|Cognitive Overload|Woven Magic|Deathbringer|reroll.exe|Piñata|Chalice of Power|Dance Party|Running Wild|Pandora's Items II+|Magic Roll|Trade Sector|Trade Sector+|U.R.F|Replication|Gathering Storm|Armed and Generous|Patient Study|Plot Armor|Ascension|Glass Cannon II|Light up the Sky|Time Skip|Heart of Steel|Speedy Double Kill|Solo Leveling|Slammin'|Bodyguard Training|FOURcing|Slammin'+|Small Squad|Zeke's Herald|Booster Pack+|Birthday Reunion|Makeshift Armor II|Rare Collection|Randuin's Omen|Advanced Loan|Advanced Loan+|Pilfer|Hustler|Epoch|Immortalized in Theater|Booster Pack|Dig on This|Reunion Show II|Heroic Grab Bag+|Cry Me A River|Good FOURtune|Clear Mind|Hard Bargain|Gain 28 Gold|Gain 21 Gold|Knowledge Download II|The Drop II|Max Build|Tons of Stats!|Zz'Rot Portal|Heroic Grab Bag|Money Hungry+|Cluttered Mind|Money Hungry|Electrocharge II|Capital Gains II|Rock All Nite|Our Hearts Aligned|Big Solo|Strange Duet II|Submit to the Pit|Worth the Wait|Cheat Code III|Pain into Passion|Star of the Show|True Damage Crown|Pyramid Scheme|Trait Ladder|Pandora's Items III|Hitmaker Crown|Component Quest|Slayer Crown|Flexible|Prismatic Destiny+|Call To Chaos|Min-Max|Prismatic Ticket|Belt Overflow|Expected Unexpectedness|Rock Crown|Beach Pop Crown|Forged In Strength|Wand Overflow|The Immortal Journey|Invested+|Ionic Spark Crown|Sword Overflow|Urf's Grab Bag|Living Forge|One Buff Two Buff|K/DA Circlet|Golden Gamble+|Golden Gamble++|K/DA Crown|Jazz Crown|Classical Crown|Choreographer Circlet|Mad Science|Supercombobulator|Deadlier Caps|Royalties|Invested++|Level Up!|Upward Mobility|Investment Strategy II|Illbeats Circlet|Money Monsoon|Heartsteel Crown|Radiant Rascal|Deadlier Blades|Shopping Spree|Soul Awakening|Giant and Mighty|Baron's Lair|Nesting Anvils+|Nesting Anvils|Comeback Story|Prismatic Destiny|Sweet Treats|Verticality III|Strange Duet III|Arcanist Crown|Band of Thieves II+""",
- "B": """He's Electric|Dummify|Feeling Lucky|Silver Destiny+|The Tower|Corrosion|Kick Start|Augmented Power|Healing Orbs|Crafted Crafting|Iron Assets|Reunion Show|4/4 Time|Recombobulator|Keeping Tempo|Called Shot|Crit Rune|Good For Something|One Twos Three|Lifeguard on Duty|100% Chance of Slay|Cooking Pot|The Golden Dragon|Tibbers! I Can't See the Stage|Infinity Protection|Bonus Gifts|Bonus Gifts+|Investment Strategy|Sacrificial Dummy|Warpath|Verticality II|Pandora's Items II|Pandora's Items II++|Stakeholder Management+|Weight The Worth|Celestial Blessing II|Espresso|Healing Orbs II|Aim High|Stakeholder Management|Stats On Stats II|Pentakill Crown|Unearthed Treasure|Hard Commit|Management Track+|Hedge Fund|Birthday Present|Luxury Subscription|Lucky Gloves|Lucky Gloves+|Band of Thieves II|Band of Thieves II++|Management Track|Three Steps Ahead|Heartsteel Prismatic Tour|Heartsteel Prismatic Tour+|Ionic Spark Prismatic Tour|K/DA Prismatic Tour+|K/DA Prismatic Tour|Ionic Spark Prismatic Tour+|Duplicator Deal|Pentakill Prismatic Tour+|True Damage Prismatic Tour|Manager Circlet|Slayer Circlet|Classical Circlet|Pentakill Prismatic Tour|True Damage Circlet|Swiftstriker Circlet|Renegade Circlet|Pentakill Circlet|Beach Pop Circlet|Jazz Circlet|Ionic Spark Circlet|Hitmaker Circlet|Heartsteel Circlet|Arcanist Circlet|Rock Circlet|Celestial Blessing III|Build A Bud|Cursed Crown""",
- "C": """Dancin' n' Prancin'|Bite Marks|Punch Line|Axe Crescendo|The Golden Egg""",
+ "S": """All That Shimmers|Ascension|Pandora's Items II|Spirit Of Redemption|The Drop II|Backup Bows""",
+ "A": """Baron's Lair|Call To Chaos|Cloning|Expected Unexpectedness|Golden Gamble|Min-Max|Soul Awakening|The Golden Egg|TONS of Stats!|All That Shimmers+|Beltsmith II|Big Grab Bag|Calculated Loss|Caretaker's Favor|Celestial Blessing II|Cognitive Overload|Cybernetic Uplink|Early Learnings|Electrocharge II|Espresso|Gold Destiny|It's Me, Baby|Jeweled Lotus|Light up the Sky|Magic Roll|Our Hearts Aligned|Promised Protection|Running Wild|Staffsmith II|Swordsmith II|Verticality II|4/4 Time|Caster Apprentice|Champ Delivery|Focused Fire|Item Grab Bag|Marksman Apprentice|Partial Ascension|Silver Destiny|Small Grab Bag|The Drop|The Tower|World Tour""",
+ "B": """Belt Overflow|Buried Treasures III|Celestial Blessing III|Commerce Core|Giant and Mighty|Golden Gamble+|Golden Gamble++|Hedge Fund|Hold the Line|Invested++|Jeweled Lotus II|Mad Science|Management Track+|Nesting Anvils|One Buff Two Buff|Pandora's Items III|Prismatic Destiny+|Radiant Rascal|Radiant Relics|Verticality III|Wand Overflow|Worth the Wait II|Advanced Loan|Aim High|Arcane Viktor-y|Armed and Generous|Armor Stand|Bonus Gifts|Booster Pack|Cheat Code II|Cluttered Mind|Cybernetic Implants|Deathbringer|Epic Rolldown|Epoch+|Exclusive Customization|Fighter Flight II|Forever Burning Brighter|Frontline Foundation|Gathering Storm|Glass Cannon II|Gold Destiny+|Good FOURtune|Group Hug II|Healing Orbs II|Heart of Steel|Heroic Grab Bag+|Heroic Grab Bag++|High Rolling|Immortalized in Theater|Legion Of Threes|Lifeguard on Duty|Pandora's Items II+|Pandora's Items II++|Piñata|Plot Armor|Portable Forge|Slammin'+|Solo Plate|Speedy Double Kill|Tibbers! I Can't See the Stage|Time Skip|Worth the Wait|Woven Magic|Augmented Power|Band of Thieves|Champ Delivery+|Cheat Code|Crit Rune|Feeling Lucky|Fighter Apprentice|Flowing Tears|Iron Assets|Kick Start|Latent Forge|Missed Connections|One Twos Three|Pandora's Items|Silver Destiny+|Slice of Life|Slightly Magic Roll|Tank Apprentice|Team Building|Twin Guardians""",
+ "C": """Cheat Code III|Invested+|Luxury Subscription|Money Monsoon|Nesting Anvils+|Pyramid Scheme|Royalties|Sword Overflow|Backline Blueprint|Big Solo|Birthday Reunion|Bonus Gifts+|Booster Pack+|Booster Pack++|Capital Gains II|Champion Airdrop|Construct a Companion|Cooking Pot|Cry Me A River|Death by a Thousand Cuts|Epoch|Gain 21 Gold|Gilded Steel|Heroic Grab Bag|Late Game Scaling|Max Build|Money Hungry|Money Hungry+|Patient Study|Pilfer|Replication|reroll.exe|Reunion Show II|Rock All Nite|Sacrificial Dummy|Salvage Bin|Seraphim's Staff|Solo Leveling|Spreading Roots|The Golden Dragon|Warpath|Branching Out|Branching Out+|Capital Gains|Carve a Path|Celestial Blessing|Extra Buckles|Find Your Center|Kingslayer|Punch Line|Reunion Show|Rolling For Days|Silver Spoon|Young and Wild and Free""",
+ "D": """Level Up!|Lucky Gloves+|Prismatic Ticket|Sweet Treats|Urf's Grab Bag|Advanced Loan+|Duo Queue|Salvage Bin+|Trade Sector|Trade Sector+|U.R.F|Pandora's Bench""",
 }
-
-
-# The same comp on three lists, read December 25, 2026: Sologesang's sheet, TFT
-# Academy (Dishsoap and Frodan), Mobalytics (Challenger experts led by Kaiweng).
-# "-": not on that list, or not clearly the same comp.
-VOTES = {
-    "Swiftstriker Kayle": "SAS", "Jax Reroll": "SAS", "Jazz Ahri": "SAA", "Qiyana Reroll": "SSS",
-    "Draven Reroll": "SSS", "Juggernaut Vayne": "AAS", "Rock Aurora": "AAS", "Ashe Reroll": "ABA",
-    "Gu Feng Xayah": "ABA", "Vladimir Zeri": "A--", "Zeri Mundo": "A-A", "Viego Slayer Reroll": "ABB",
-    "Ionic Spark Jinx": "AB-", "Classical Jhin": "BB-", "Jazz Jinx": "BB-", "Heartsteel Yone": "B--",
-    "Senna Reroll": "BB-", "Draven Viego Reroll": "B-B", "Hyperpop Reroll": "BCB", "K/DA Reroll": "BC-",
-    "Malzahar Reroll": "CB-", "Bard Reroll": "CB-", "Renegade Graves": "C--", "Juggernaut Gnar Reroll": "C--",
-    "Encore Ezreal Reroll": "DCC", "Heartsteel Aphelios": "DBB",
-}
-
-
-def opinion(name):
-    """(tier, 0 for D to 4 for S) agreed on by the lists that have this comp.
-    A comp only one of them believes in counts a little less."""
-    votes = ["DCBAS".index(v) for v in VOTES[name] if v != "-"]
-    value = sum(votes) / len(votes) - .25 * (len(votes) == 1)
-    return "DCBAS"[int(value + .5)], value
 
 
 def plain(name):

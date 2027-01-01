@@ -2,7 +2,7 @@
 
 What each augment does comes from Riot's own text. Nobody publishes how much better one does
 in one situation than in another, so every number of points here is our own: 1 point is
-one tier on TFT Academy's list."""
+one augment grade."""
 import re
 from collections import Counter
 
@@ -47,10 +47,13 @@ CARRY = {
 SOON = 35                       # health from which only what helps now counts
 
 
+HOLDERS = 3     # carry, main tank and second carry. The comps list items for up to five, and no board gets all of those
+
+
 def need(static, goal, board, hand):
     """[(component, item, champion)] for the items the comp still builds, less the components I hold."""
     worn, out = {b["id"]: list(b["items"]) for b in board}, []
-    for u, ks in goal["builds"].items():
+    for u, ks in list(goal["builds"].items())[:HOLDERS]:
         ks, wears = ks[:3], worn.get(u, [])
         left = [k for k in ks if k not in wears][:max(0, 3 - len(wears))]
         out += [(c, k, u) for k in left for c in k if len(k) == 2]

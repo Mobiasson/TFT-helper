@@ -15,7 +15,7 @@ P=["shzle","Jamaal78","XAF","Aldin","Paya El Padré","Rykubo","dictatorwallaby t
 see=lambda o,t:(setattr(g,"owner",o),g._store(pan(t),time.time()))
 from PIL import Image
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={"width":424,"height":765});er=[];n=[0]
+    b=p.chromium.launch(channel="chrome");pg=b.new_page(viewport={"width":424,"height":765});er=[];n=[0]
     pg.on("pageerror",lambda e:er.append(str(e)))
     pg.route("http://img/**",lambda r:r.fulfill(content_type="image/svg+xml",body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="hsl(%d,45%%,45%%)"/></svg>'%(int(r.request.url.split("/")[-1])*47%360)))
     def snap(x):time.sleep(1.4);pg.screenshot(path=f"test/a{len(shots)}.png");shots.append(x)
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     T.view(st,g,w);time.sleep(.1)
     for _ in"ab":g.see_equipped([["VN","RG","VG"],["BN"]],st["itemValues"],st["best"])
     assert ["BN"] in(g.units["Jax"]["items"],g.units["Samira"]["items"]),{k:u["items"] for k,u in g.units.items()};print({k:u["items"] for k,u in g.units.items()})
-    pg.wait_for_selector("#items .slot.held");order=pg.eval_on_selector_all("#items :is(.unit[data-job='carry now'],.unit[data-job='end-game carry']) .slot","e=>e.map(x=>x.getAttribute('aria-label').split(',')[0])")[:3];print(order);assert pg.inner_text("#items").replace("\u2713","").strip()=="";assert set(order)=={"Titan's Resolve","Spear of Shojin","Bloodthirster"};pg.wait_for_selector(".do:has-text('Build Titan')");snap("auto items")
+    pg.wait_for_selector("#items .slot.held");order=pg.eval_on_selector_all("#items :is(.unit[data-job='carry now'],.unit[data-job='end-game carry']) .slot","e=>e.map(x=>x.getAttribute('aria-label').split(',')[0])")[:3];print(order);assert pg.inner_text("#items").replace("\u2713","").strip()=="";assert set(order)=={"Titan's Resolve","Spear of Shojin","Bloodthirster"};assert not pg.locator(".do:has-text('Build ')").count();snap("auto items")
     g.see_augments(["Rich","K/DA Crest","Sniper's Nest"]);pg.wait_for_selector(".do:has-text('Pick')");snap("augment")
     # a gone player is marked by itself, and comes back
     for _ in range(9):g.see_alive(set(P)-{"shzle"},set())
@@ -45,6 +45,8 @@ with sync_playwright() as p:
     # every comp can be locked with one click, on the same page
     snap("before lock");pg.click("[aria-label='Lock in Jax Reroll']");time.sleep(.6);assert g.locked=="Jax Reroll";assert "Locked in: Jax Reroll" in pg.inner_text("#goal")
     see("me",["Yasuo","Yone","Kayn","Camille","Qiyana","Ekko"]);time.sleep(1);assert g.locked=="Jax Reroll" and "Locked in: Jax Reroll" in pg.inner_text("#goal"),"the lock did not hold"
+    assert not vis("others"),"the list is hidden while locked"
+    pg.click("[aria-label='Unlock Jax Reroll']");time.sleep(.6);assert g.locked is None and vis("others")
     # the other comps are folded away, one click opens them, and they stay open after a restart
     assert not vis("list");pg.click("#fold summary");assert vis("list");time.sleep(.3);pg.reload();pg.wait_for_selector("#list .lock");assert vis("list")
     pg.click("#fold summary");time.sleep(.3);pg.reload();pg.wait_for_selector("#items .unit");assert not vis("list");pg.click("#fold summary")
@@ -52,7 +54,7 @@ with sync_playwright() as p:
     hits=lambda q:(pg.fill("#seek",q),pg.eval_on_selector_all("#hits .p b","e=>e.map(x=>x.textContent)"))[1]
     with_=lambda f:{m["name"] for m in T.view(st,g,w)["comps"] if m["tier"] and f(m)}
     pg.click("#fold summary");assert not vis("list") and not vis("hits")
-    assert "K/DA Reroll" in hits("kda"),hits("kda")
+    assert set(hits("kda"))>=with_(lambda m:any("K/DA" in ch[u["id"]]["traits"] for u in m["units"])),hits("kda")
     assert "Ashe Reroll" in hits("reroll ash") and vis("hits") and not vis("list")
     assert set(hits("kaisa"))==with_(lambda m:any(u["id"]=="Kai'Sa" for u in m["units"])),hits("kaisa")
     assert set(hits("heartsteel"))>=with_(lambda m:any("Heartsteel" in ch[u["id"]]["traits"] for u in m["units"]))
@@ -64,26 +66,25 @@ with sync_playwright() as p:
     print("collab",wins);assert len(wins)>1 and wins==sorted(wins,reverse=True),wins
     assert hits("zzz")==[] and "No comp" in pg.inner_text("#hits")
     pg.fill("#seek","jazz ahri");time.sleep(1);assert pg.input_value("#seek")=="jazz ahri";pg.click("#hits .lock");time.sleep(.6)
-    assert g.locked=="Jazz Ahri" and pg.input_value("#seek")=="" and not vis("hits");pg.click("#fold summary")
-    pg.click("#list .lock >> nth=0");time.sleep(.6);assert g.locked and g.locked!="Jazz Ahri","one click did not switch"
+    assert g.locked=="Jazz Ahri" and pg.input_value("#seek")=="" and not vis("hits") and not vis("others")
+    pg.click("[aria-label='Unlock Jazz Ahri']");time.sleep(.6);pg.click("#fold summary")
+    pg.click("#list .lock >> nth=0");time.sleep(.6);assert g.locked,"one click did not lock"
+    assert not vis("others"),"the list is hidden while locked"
     pg.click("[aria-label='Unlock "+g.locked+"']");time.sleep(.6);assert g.locked is None
     # a list stands still while the mouse is in it, and catches up afterwards
     pg.hover("#list .lock >> nth=3");was=pg.inner_text("#list");see("me",["Ashe","Lulu","Annie","Taric","Ziggs"]);time.sleep(1);assert pg.inner_text("#list")==was
     pg.mouse.move(5,5);time.sleep(.6);assert pg.inner_text("#list")!=was
     see("me",["Kennen","Lillia","Nasus","Jax","Samira"])
     # other players are all shown, without folds
-    assert "XAF" in pg.inner_text("#opps") and pg.locator("#opps .small img").count()>5 and pg.locator("#lobby button, #lobby summary").count()==0
-    pg.click("#fix summary");assert not vis("craft");pg.fill("#q","ahri");pg.press("#q","Enter");time.sleep(1.2);assert "Ahri" in g.units
-    pg.click("#outs button:has-text('Aldin')");time.sleep(.5);assert g.opponents["Aldin"]["dead"];pg.click("#outs button:has-text('Aldin')");time.sleep(.5);assert not g.opponents["Aldin"]["dead"]
-    assert pg.evaluate("scrollY")>0;pg.evaluate("touched=0");time.sleep(2.5);assert pg.evaluate("scrollY")==0 and not pg.locator("#q").is_visible(),"does not go back to the top by itself"
+    assert "Crowded" in pg.inner_text("#room") and pg.locator("#room button, #room summary, #opps").count()==0
+    assert not vis("lost") and pg.locator("#fix").count()==0
     g.unsure=True;time.sleep(1.3);assert "Finding out" in pg.inner_text("#status");pg.click("#mine");time.sleep(.6);assert not g.unsure and not vis("mine")
     see("me",["Kennen","Lillia","Nasus","Jax","Samira"])
     # waiting for TFT asks for nothing; the list of windows is there if it is needed
     w.windows=[{"title":"Some window","id":["b","x"],"size":"1"}];time.sleep(.6);assert vis("pick") and not pg.locator("#pick button").is_visible();w.windows=[];time.sleep(.6);assert not vis("pick")
-    g.auto_bench=False;time.sleep(1.2);pg.click("#fix summary");assert vis("craft");pg.click(".c >> nth=0");time.sleep(.4);assert g.components.get("B")==1
     for wd in(340,424,900):
         pg.set_viewport_size({"width":wd,"height":765});assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),wd
-    pg.click("#reset");time.sleep(1.2);assert not g.units
+    w.reading=False;time.sleep(.6);assert vis("lost");pg.click("#reset");time.sleep(1.2);assert not g.units
     assert not er,er;b.close()
 a=[Image.open(f"test/a{i}.png") for i in range(len(shots))];o=Image.new("RGB",(3*434,2*775),"white")
 for i,x in enumerate(a[:6]):o.paste(x,(i%3*434,i//3*775))

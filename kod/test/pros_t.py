@@ -8,7 +8,7 @@ bad=[x for p in m["lift"] for x in p.split("|") if x not in ch];assert not bad,s
 assert set(m["results"])=={c["name"] for c in st["meta"]}
 v={c["name"]:P.value(m,c["name"],c["value"]) for c in st["meta"]}
 print("best first:",[f"{n} {x[0]:.1f}" for n,x in sorted(v.items(),key=lambda k:-k[1][0])][:26])
-assert v["Draven Reroll"][0]>v["Jazz Ahri"][0]+.8 and v["Draven Viego Reroll"][1] is None
+assert v["Draven Reroll"][0]>v["Jazz Ahri"][0]+.8 and P.rates(m,"Illaoi Reroll")["win"] is None
 # made-up games in the site's own format
 random.seed(3);api=lambda u:"DA_"+T.meta.plain(u).title()+"19";names=list(ch)
 look={"units":[{"name":"Akali" if u.startswith("Akali") else u,"apiName":("DA_AkaliKDA19" if u=="Akali (K/DA)" else "DA_Akali_TrueDamage19" if u.startswith("Akali") else api(u))} for u in names],
@@ -25,7 +25,7 @@ games=[[p,*g] for p in range(30) for g in P.compact(prof(80))]
 t=time.time();new=P.learn(games+games[:500],look,ch,items,st["meta"]);print("learned",new["games"],"games in %.2fs"%(time.time()-t),{k:x for k,x in new["results"].items()})
 assert new["games"]==2400 and new["players"]==30 and P.usable(new)
 assert new["results"]["Draven Reroll"][1]<3<new["results"]["Jazz Ahri"][1]
-assert new["lift"]["Braum|Draven"]>1>new["lift"]["Ahri|Draven"] and new["builds"]["Jax"] and set(new["builds"]["Jax"])==set(st["meta"][1]["builds"]["Jax"])
+assert new["lift"]["Braum|Draven"]>1>new["lift"]["Ahri|Draven"] and new["builds"]["Jax"] and set(new["builds"]["Jax"])==set(next(c for c in st["meta"] if c["name"]=="Jax Reroll")["builds"]["Jax"])
 assert P.learn(games[:300],look,ch,items,st["meta"]) is None and P.learn([],{}, ch,items,st["meta"]) is None
 # the background refresh: works, fails safely, asks the window
 d=tempfile.mkdtemp();pl=[{"aliases":[{"region":"euw1","riot_id":f"Pl/ay #{i}#A&B"},{"region":"LOLTMNT01","riot_id":"x#y"}]} for i in range(30)];urls=[]

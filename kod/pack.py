@@ -1,4 +1,4 @@
-files={n:open(n,encoding='utf-8').read() for n in ('tft_helper.py','watcher.py','set19.py','meta.py','coach.py','icons.py','lineup.py','augments.py','fit.py','suits.py','pros.py','recorder.py','faces.py','looks.py','pro_path.py','pro_path.json','ui.html','requirements.txt')}
+files={n:open(n,encoding='utf-8').read() for n in ('tft_helper.py','watcher.py','enemies.py','enemy_model.py','set19.py','meta.py','coach.py','icons.py','lineup.py','augments.py','fit.py','suits.py','pros.py','mtft.py','recorder.py','faces.py','looks.py','pro_path.py','pro_path.json','capture.py','ui.html','requirements.txt')}
 head='@(for %%p in (py.exe python.exe) do @if not "%%~$PATH:p"=="" (("%%p" -x "%~f0" %* || pause) & exit /b)) & echo Python was not found. Install it from python.org, then run this again. & pause & exit /b\n'
 body='''# TFT Item Helper: installs itself to a private folder, then starts.
 import os, subprocess, sys, venv
@@ -24,6 +24,16 @@ def main():
         if r.returncode:
             return "Install failed, see the message above."
         open(ready, "w").close()
+    behind = os.path.join(env, "ready-capture")
+    if os.name == "nt" and not os.path.exists(behind):
+        # without its own list of needs: that would install a second OpenCV over ours
+        print("Installing: reading TFT behind other windows...", flush=True)
+        r = subprocess.run([py, "-m", "pip", "install", "-q", "--disable-pip-version-check",
+                            "--no-deps", "windows-capture==2.0.1"])
+        if r.returncode:
+            print("That failed. The helper works as before, with TFT uncovered.", flush=True)
+        else:
+            open(behind, "w").close()
     try:
         return subprocess.run([py, os.path.join(base, "tft_helper.py"), *sys.argv[1:]], cwd=base).returncode
     except KeyboardInterrupt:

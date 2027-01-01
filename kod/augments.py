@@ -229,6 +229,9 @@ class Taken:
         self.move = None, 0.0, 0.0               # whom I'd give the Bias to instead, since when, last
         self.bias, self.bias_votes, self.bias_at = None, (None, 0, 0.0), 0.0     # None: not known
         self.blue, self.blue_votes, self.blue_at = None, (None, 0, 0.0), 0.0     # the second one
+        self.pick_next = (), 0.0, 0.0
+        self.hs_n, self.why = 0, ""
+        self.pick, self.hs_at = (), -1e9        # who I say should have it, and when Heartsteel was last played
 
     @staticmethod
     def choice(rnd):
@@ -386,17 +389,45 @@ EFFECTS = {
 }
 # Augments that make a cheap champion the carry have comps of their own, which come in
 # once the augment is taken. augment: (name, level to reroll on, main tank, board, items).
-# Boards and levels: tftmeta.app/augment-builds, items: mobalytics.gg's hero augment
-# guide, both read on December 26, 2026
+# Boards and levels: tftmeta.app/augment-builds, read December 26, 2026; the champions players of
+# each augment field agree. Items: the most built in MetaBot's recorded games (metabot.gg/en/TFT/
+# hero-augments, 23 to 68 games each), read December 31; Bite Marks has too few, so it keeps
+# mobalytics.gg's
 HEROES = {
     "Punch Line": ("Punch Line Sett", 5, "Leona", "Sett,Kayn,Ezreal,K'Sante,Yone,Leona,Alune,Aphelios", "BL TL GL"),
-    "Axe Crescendo": ("Axe Crescendo Olaf", 5, "Yorick", "Olaf,Taric,Annie,Karthus,Zac,Yorick,Graves,Vi", "WR WN BB"),
+    "Axe Crescendo": ("Axe Crescendo Olaf", 5, "Yorick", "Olaf,Taric,Annie,Karthus,Zac,Yorick,Graves,Vi", "WR WN BL"),
     "Bite Marks": ("Bite Marks Elise", 5, "Shyvana", "Elise,Annie,Tibbers,Swain,Shyvana,Aurora,Jinx,Gwen", "RL TL GL"),
-    "Dancin' n' Prancin'": ("Dancin' n' Prancin' Lillia", 5, "Leona", "Lillia,Neeko,Gragas,Ekko,Evelynn,Leona,Ahri,Akali (K/DA)", "TL RL WV"),
-    "He's Electric": ("He's Electric Kennen", 5, "Leona", "Kennen,Lillia,Nasus,Jax,K'Sante,Ekko,Senna,Leona", "RL TL WG"),
-    "Lifeguard on Duty": ("Lifeguard Renekton", 6, "Taric", "Renekton,Taric,Zoe,Ashe,Swain,Zac,Graves,Taliyah", "BL TL BB"),
-    "Tibbers! I Can't See the Stage": ("Tibbers Annie", 6, "Shyvana", "Annie,Elise,K'Sante,Tibbers,Shyvana,Aurora,Jinx,Gwen", "BT RL GL"),
+    "Dancin' n' Prancin'": ("Dancin' n' Prancin' Lillia", 5, "Leona", "Lillia,Neeko,Gragas,Ekko,Evelynn,Leona,Ahri,Akali (K/DA)", "BN WV RT"),
+    "He's Electric": ("He's Electric Kennen", 5, "Leona", "Kennen,Lillia,Nasus,Jax,K'Sante,Ekko,Senna,Leona", "RL TL BN"),
+    "Lifeguard on Duty": ("Lifeguard Renekton", 6, "Taric", "Renekton,Taric,Zoe,Ashe,Swain,Zac,Graves,Taliyah", "BL TL BG"),
+    "Tibbers! I Can't See the Stage": ("Tibbers Annie", 6, "Shyvana", "Annie,Elise,K'Sante,Tibbers,Shyvana,Aurora,Jinx,Gwen", "RL BT GL"),
 }
+# Boards for traits that no comp on the pro lists is built on, so their augments had nowhere to point.
+# The most placed MetaTFT boards of ranked games from Platinum up, three days to December 31, 2026:
+# Rock 7 in 59,000 games (average place 4.55), Pentakill 5 in 265,000 (4.18), Choreographer 4 in 152,000
+# (4.49), Hitmaker 4 in 74,000 (4.66). None for Swiftstriker, Jazz or Arcanist has 4 of them.
+# trait: (name, style, carry, his items, main tank, board)
+TRAIT_COMPS = {
+    "Rock": ("Rock 7", "fast9", "Vayne", "WR WL BW", "Yorick", "Vayne,Yorick,Pyke,Locke,Swain,Camille,Olaf,Varus,Twisted Fate"),
+    "Pentakill": ("Pentakill Mordekaiser", "fast9", "Mordekaiser", "BV WR", "Yorick", "Mordekaiser,Yorick,Garen,Viego,Nidalee,Mel,Rell,Olaf,Karthus"),
+    "Choreographer": ("Choreographer Ahri", "fast8", "Ahri", "RL BT GL", "Garen", "Ahri,Garen,Alune,Yone,K'Sante,Leona,Malzahar,Nidalee,Viego"),
+    # For traits whose comp the pros' list of December 31 no longer has. The same MetaTFT data:
+    # K/DA: Akali, Ekko, Evelynn, Gragas, Lillia, Neeko and Seraphine in 79,000 games (average place 4.98),
+    # with Leona in 12,000 (4.68). Encore 4 in 28,000 (5.52, a weak board). Manager 3 only comes with Dr.
+    # Mundo beside Alune and Leona: 543,000 games of Heartsteel Aphelios at level 9 (4.67)
+    "K/DA": ("K/DA Neeko", "reroll1", "Neeko", "RL RR BT", "Gragas", "Neeko,Gragas,Lillia,Evelynn,Ekko,Leona,Seraphine,Akali (K/DA)"),
+    "Encore": ("Encore Lucian", "reroll2", "Lucian", "BL WL BT", "K'Sante", "Lucian,K'Sante,Ezreal,Galio,Jhin,Nasus,Sett,Yuumi"),
+    "Manager": ("Manager Aphelios", "fast9", "Aphelios", "WR BL GL", "K'Sante", "Aphelios,K'Sante,Dr. Mundo,Alune,Leona,Ezreal,Kayn,Sett,Yone"),
+    "Hitmaker": ("Hitmaker Xayah", "fast9", "Xayah", "WR BL", "Wukong", "Xayah,Wukong,Lee Sin,Janna,Jinx,Lucian,Miss Fortune,Galio,Nunu & Willump"),
+}
+
+
+def traits_of(name):
+    """The traits an augment helps, from what it changes."""
+    e = effect(name)
+    return {*e.get("trait", ()), *e.get("member", ()), *(e["emblem"] if isinstance(e.get("emblem"), list) else ())}
+
+
 # In words, for the window
 SAYS = {
     "Small Squad": "at most 3 Heartsteel, then their bonuses are 140% higher",
@@ -516,6 +547,16 @@ def apply(static, key, emblems=()):
                         "builds": {units[0]: items.split(), tank: list(static["best"].get(tank) or static["pros"]["builds"][tank])}})
             out["plans"][comp] = {"style": f"reroll{at - 4}", "roll": units[:1], "stages": []}
         out["meta"] = new + static["meta"]
+    have = {m["name"] for m in static["meta"]}
+    wanted = [t for t in TRAIT_COMPS if TRAIT_COMPS[t][0] not in have and any(t in traits_of(n) for n, _ in key)]
+    if wanted:
+        out["plans"], new = dict(out["plans"]), []
+        for name, style, carry, items, tank, units in (TRAIT_COMPS[t] for t in wanted):
+            worn = list(static["best"].get(tank) or static["pros"]["builds"][tank])
+            new.append({"name": name, "tier": "B", "value": 2.0, "units": units.split(","), "carry": carry, "changed": True,
+                        "builds": {carry: items.split(), tank: worn}})
+            out["plans"][name] = {"style": style, "roll": [carry], "stages": []}
+        out["meta"] = out["meta"] + new
     if e["most"]:
         out["meta"], out["boards"] = _fewer(out, e["most"], e["gives"])
     if len(CACHE) > 12:
@@ -583,25 +624,95 @@ def item_first(static, builds, board):
 BIAS = {"Aphelios": 3.0, "Yone": 2.5, "Alune": 2.0, "Ezreal": 1.2, "Kayn": 1.2, "K'Sante": .8, "Sett": .8}
 
 
-def bias_tip(static, taken, board, on, traits, now):
+HOLD = 12            # seconds another champion has to stay the better one before the name changes
+
+
+def _bias_rows(static, board, on, main):
+    """([champions who can use a Bias, best first], {name: worth}). on: who counts.
+    main: the carry and tank I chose myself."""
+    def wears(b):
+        return any(static["items"].get(k, {}).get("name") == "Heartsteel Emblem" for k in b["items"])
+
+    def worth(b):
+        u = b["id"]
+        return (BIAS.get(u, 1.0) + (1 if static["champions"][u]["role"] == "tank" else 2) * len(b["items"]) + (1.5 if b["carry"] else 0)
+                + (1.5 if b["count"] >= 9 else .7 if b["count"] >= 3 else 0)
+                + (3 if main.get("carry") == u else 1 if main.get("tank") == u else 0))
+    rows = sorted((b for b in board if b["id"] in on and (b["id"] in BIAS or wears(b))), key=lambda b: (-worth(b), b["id"]))
+    return rows, {b["id"]: worth(b) for b in rows}
+
+
+def bias_pick(static, taken, board, on, traits, now, main=None, goal=None):
+    """Who should have the Bias, whether or not the heart is seen: {"who": [names], "why": str},
+    or None. goal: the comp I locked."""
+    main, n = main or {}, traits.get("Heartsteel", 0)
+    planned = {u["id"] for u in goal["units"]} & set(BIAS) if goal else set()
+    if n >= 3 or len(planned) >= 3:
+        taken.hs_at = now
+        taken.hs_n = n if n >= 3 else taken.hs_n
+    if now - taken.hs_at > 20:                   # one bad reading doesn't take the line away
+        taken.pick = ()
+        return None
+    # Of all I own: who is on the board is often misread, and one with items is on it anyway
+    rows, has = _bias_rows(static, board, {b["id"] for b in board}, main)
+    if not rows:
+        return None
+    has = {u: v + (1.5 if u in on else 0) for u, v in has.items()}
+    places = 2 if taken.hs_n >= 5 else 1
+    # Where it is now, if that was seen lately: as long as it isn't clearly worse, it stays
+    seen = [u for who, at in ((taken.bias, taken.bias_at), (taken.blue, taken.blue_at))[:places]
+            if who and now - at <= 20 for u in who]
+    bonus = {u: 2.0 for u in seen}
+    bonus.update({u: max(1.0, bonus.get(u, 0)) for u in taken.pick})     # what I said before: no flipping
+    pick = sorted(has, key=lambda u: (-(has[u] + bonus.get(u, 0)), u))[:places]
+    pick = tuple(sorted(pick, key=lambda u: (-has[u], u)))
+    # A new name has to hold for a while, unless the old one is gone or a second Bias came
+    if len(taken.pick) == places and set(pick) != set(taken.pick):
+        if set(taken.pick_next[0]) != set(pick) or now - taken.pick_next[2] > 30:
+            taken.pick_next = pick, now, now
+        taken.pick_next = pick, taken.pick_next[1], now
+        if now - taken.pick_next[1] < HOLD:
+            pick = taken.pick
+    else:
+        taken.pick_next = (), 0.0, 0.0
+    if set(pick) == set(taken.pick):             # the same names stay in the same order
+        pick = taken.pick
+    taken.pick = tuple(pick)
+    b = next((x for x in board if x["id"] == pick[0]), None)
+    if b is None:                                # misread for a moment, or just sold: the line stays as it was
+        return {"who": list(pick), "why": taken.why}
+    stars = 3 if b["count"] >= 9 else 2 if b["count"] >= 3 else 1
+    why = ["your main " + ("carry" if main.get("carry") == b["id"] else "tank")] if b["id"] in main.values() else []
+    if b["items"]:
+        why.append(f"{len(b['items'])} item" + "s" * (len(b["items"]) > 1))
+    if stars > 1:
+        why.append(f"{stars}-star")
+    if not why:
+        why.append("best use of it of your Heartsteel")
+    later = main.get("carry") or goal and goal.get("carry")
+    if later in BIAS and later not in has and BIAS[later] > BIAS.get(b["id"], 1.0):
+        why.append(f"{later} later")
+    taken.why = ", ".join(why)
+    return {"who": list(pick), "why": taken.why}
+
+
+def bias_tip(static, taken, board, on, traits, now, main=None):
     """(what to do, why), or None when the Bias is right, or not seen. on: my board."""
     n = traits.get("Heartsteel", 0)
     places = 2 if n >= 5 else 1                  # the second is the blue heart
     held = [(taken.bias, taken.bias_at, "")] + [(taken.blue, taken.blue_at, "second ")] * (places - 1)
+    rows, has = _bias_rows(static, board, on, main or {})
     # On somebody with an emblem I don't know what it does, so nothing is said about that
-    if n < 3 or any(who is None or now - at > 20 or set(who) - set(BIAS) for who, at, _ in held):
+    if n < 3 or any(who is None or now - at > 20 or set(who) - set(BIAS) - set(has) for who, at, _ in held):
         return None
-
-    def worth(b):
-        return (BIAS[b["id"]] + (1 if static["champions"][b["id"]]["role"] == "tank" else 2) * len(b["items"]) + (1.5 if b["carry"] else 0)
-                + (1.5 if b["count"] >= 9 else .7 if b["count"] >= 3 else 0))
-    rows = sorted((b for b in board if b["id"] in on and b["id"] in BIAS), key=lambda b: (-worth(b), b["id"]))
-    has = {b["id"]: worth(b) for b in rows}
     mine = {u for who, _, _ in held for u in who}
-    free = [b for b in rows[:places] if b["id"] not in mine]
+    # The same ones as the line in the window names, so the two never disagree
+    aim = [u for u in taken.pick if u in has] if taken.pick else [b["id"] for b in rows]
+    free = [b for u in aim[:places] for b in rows if b["id"] == u and u not in mine]
     if not free:
         return None
     b = free[0]
+    worth = lambda x: has[x["id"]]
     why = "Has the most items of your Heartsteel, and the Bias makes the ability stronger" if b["items"] else "The Bias makes the ability stronger"
     if places == 2 and b["items"]:
         why = "Of your Heartsteel one of the two it helps most, by items and stars"

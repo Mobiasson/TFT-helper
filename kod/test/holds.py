@@ -7,7 +7,7 @@ for _ in range(1500):
     g=W.Game(st);n=random.randint(1,8);g.level=max(3,n);g.stage=(random.randint(2,5),random.randint(1,7));g.gold=random.randint(0,60);g.health=random.randint(5,100)
     for k in random.sample(list(ch),n):g.add_unit(k,True)
     g.components={c:random.choice([0,0,1,2]) for c in T.COMPONENTS}
-    v=T.view(st,g,w);B={**st["best"],**st["pros"]["builds"],**v["comps"][0]["builds"]}
+    v=T.view(st,g,w);B={**st["best"],**st["pros"]["builds"],**v["comps"][0]["builds"]};B={u:[*ks,*(k for k,_,_ in st["mtft"].get(u,{"items":[]})["items"])] for u,ks in B.items()}
     for u,p in v["units"].items():
         ok=[*B[v["holds"][u]],*st["best"].get(u,[]),*st["pros"]["builds"].get(u,[])] if u in v["holds"] else [*B.get(u,[]),*st["best"].get(u,[]),*st["pros"]["builds"].get(u,[])]
         ok+=[q["item"] for q in v["plan"] if q["unit"]==u]      # the tip and the row are one plan

@@ -1,4 +1,5 @@
 """Recognises item icons on screen: the item bench and items on champions."""
+import base64
 import os
 import urllib.request
 from collections import Counter
@@ -12,6 +13,10 @@ SLOT_STEP, SLOTS = 0.0498, 10
 BOARD = (0.12, 0.10, 0.80, 0.80)                 # where champions stand
 FRAME = .55                # so much more gold on a frame than around it
 ICON, ICON_STEP = 0.0117, 0.01367                # size and spacing of items on a champion
+# The eye badge over every champion on the carousel (screen 900 high), with their item right under it
+BADGE = cv2.imdecode(np.frombuffer(base64.b64decode(
+    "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"), np.uint8), 1)
+RING = 5, 272, 205, 130      # where they walk: right of the middle, from the top, half width and height
 
 
 def inner(img, cut):
@@ -75,6 +80,33 @@ class Icons:
     def ready(self):
         """A missing icon or two only leaves that item unknown."""
         return sum(k.startswith("c") for k in self.keys) >= 6
+
+    def carousel(self, img):
+        """Items on the champions still walking the carousel ring. Who was taken has left it."""
+        h, w = img.shape[:2]
+        a = cv2.resize(img, (round(w * 900 / h), 900), interpolation=cv2.INTER_AREA)
+        x0 = a.shape[1] // 2 + RING[0] - 290
+        area = a[60:480, x0:x0 + 580]
+        hit = cv2.matchTemplate(area, BADGE, cv2.TM_CCOEFF_NORMED)
+        ys, xs = np.where(hit >= .7)
+        seen, found = [], []
+        for _, y, x in sorted(zip(hit[ys, xs], ys, xs), reverse=True):
+            if any(abs(x - q) <= 12 and abs(y - p) <= 12 for p, q in seen):
+                continue
+            seen.append((y, x))
+            out = ((x0 + x + 14 - a.shape[1] / 2 - RING[0]) / RING[2]) ** 2 + ((60 + y + 13 - RING[1]) / RING[3]) ** 2
+            if not .7 ** 2 < out < 1.3 ** 2:
+                continue
+            best = (0, None)
+            for dy in range(29, 36):
+                for dx in (-1, 0, 1, 2):
+                    c = a[60 + y + dy:89 + y + dy, x0 + x + dx:x0 + x + dx + 29]
+                    s = self.vectors[:len(self.keys)] @ vector(inner(c, .06))
+                    i = int(s.argmax())
+                    best = max(best, (float(s[i]), self.keys[i]))
+            if best[0] >= .7:
+                found.append(best[1])
+        return found
 
     def bench(self, img):
         """What lies on the item bench: [None | key | "x" + tool | "?"], or None if the

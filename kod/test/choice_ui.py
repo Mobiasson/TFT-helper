@@ -41,11 +41,6 @@ with sync_playwright() as p:
     show(augments=[{k:x[k] for k in('name','score','why')} for x in au],play={**base['play'],'steps':[{'do':'Pick One','why':'S tier'}]});assert 'Two' not in pg.inner_text('#play') and 'Good for' not in pg.inner_text('#play')
     # a roll shows whom it is for, with the chance to find each
     show(play={**base['play'],'steps':[{'do':'Roll down to 20 gold','why':'For two of them: 71% to find at least one with 30 gold. More','aims':{base['board'][0]['id']:.62,base['board'][1]['id']:.18}}]});assert pg.inner_text('.aims').split()==['62%','18%'] and 'For two of them: 71%' in pg.inner_text('#play')
-    # the item rows as the helper gives them: everybody who wears items, and the planned one last and faint
-    ids=[u['id'] for u in base['board']][:3];new=next(k for k in D['champions'] if k not in {u['id'] for u in base['board']})
-    show(ready=None,rows={'carry':[dict(id=ids[0],later=False,**{'for':new}),dict(id=ids[1],later=False,**{'for':None}),dict(id=new,later=True,**{'for':None})],'tank':[dict(id=ids[2],later=False,**{'for':None})]})
-    got=pg.eval_on_selector_all('#items .unit','e=>e.map(x=>[x.querySelector("img").alt.split(",")[0],x.classList.contains("gone"),!!x.querySelector(".later")])');nm=lambda k:D['champions'][k]['name']
-    assert got==[[nm(ids[0]),False,True],[nm(ids[1]),False,False],[nm(new),True,False],[nm(ids[2]),False,False]],got
     # best board: marks only for what the helper says to do, no mark for somebody it hasn't seen yet
     I=[u['id'] for u in base['board']][:3];N=[k for k in D['champions'] if k not in {u['id'] for u in base['board']}][:3]
     rd=lambda **k:{**dict(team=I+N[:1],field=I,put=[],out=[],buy=[],cards=[],dark=0,exact=True,gain=[],lose=[],near=None,weighed=[0,0],spare=[],cross=[]),**k};board=lambda:(pg.eval_on_selector_all('#board .now div','e=>e.map(x=>x.className)'),pg.inner_text('#board'))

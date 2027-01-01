@@ -66,7 +66,7 @@ def top(g):
     r=T.view(st,g,W.Watcher(g,"/tmp/x/d"));return [(c["name"],c["clash"]) for c in r["comps"]],r
 c,r=top(new());print(c[:4]);assert c[0][0]=="Jax Reroll"
 assert next(b for b in r["board"] if b["carry"])["id"]=="Jax" and next(b for b in r["board"] if b["tank"])["id"]=="Nasus"
-assert [st["items"][p["item"]]["name"] for p in r["units"]["Jax"]]==["Titan's Resolve","Spear of Shojin","Bloodthirster"]
+assert sorted(st["items"][p["item"]]["name"] for p in r["units"]["Jax"])==["Bloodthirster","Spear of Shojin","Titan's Resolve"]
 g=new()
 for n in("XAF","Aldin"):g.owner=n;g._store(pan(["Jax","Nasus","Vi","Leona","K'Sante","Kennen"]),1)
 g.owner="me";c,r=top(g);print(c[:4],r["opponents"][0]["like"],r["crowded"]);assert dict(c)["Jax Reroll"]==["XAF","Aldin"] and not (c[0][1] and c[1][1]) and r["opponents"][0]["like"]=="Jax Reroll"

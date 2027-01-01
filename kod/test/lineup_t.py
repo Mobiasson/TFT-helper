@@ -1,4 +1,4 @@
-"""Does the board formula agree with the pros? Take each of Sologesang's boards,
+"""Does the board formula agree with the pros? Take each of comp boards,
 mix in champions a player could also own, and see if it finds his board back."""
 import sys,random,time;sys.path.insert(0,"/home/claude")
 import tft_helper as T,lineup as L

@@ -35,7 +35,7 @@ class Recorder:
         self.watcher, self.snapshot, self.extras = watcher, snapshot, extras
         self.folder = folder or os.path.join(os.path.expanduser("~"), "TFT recordings")
         self.off = os.path.join(os.path.dirname(watcher.debug_dir), "recording-off")
-        self.on = not os.path.exists(self.off)
+        self.on = True                           # the window has no switch for it any more
         self.lock = threading.RLock()
         self.dir, self.saved, self.last_key, self.stage = None, None, None, None
         self.count = self.bytes = 0

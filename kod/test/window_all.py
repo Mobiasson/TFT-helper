@@ -7,7 +7,7 @@ OLD=dict(second={},stores={},holds={},roles={},took=[],rec=None,early=False,riva
 for z in sorted(glob.glob('/mnt/project-files/recordings/*.zip')):
     vs=[v for l in zipfile.ZipFile(z).read('log.jsonl').decode().splitlines() if (v:=json.loads(l).get('view')) and 'play' in v]
     M[z[-19:-4]]=[{**OLD,**v} for v in vs]
-JS="""vs=>{const places={},bad=[];vs.forEach((v,n)=>{V=v;try{draw()}catch(e){bad.push([n,'ERR '+e.message]);return}
+JS="""vs=>{const places={},bad=[];vs.forEach((v,n)=>{V=v;if(v.crowded)v.crowded=v.crowded.map(c=>typeof c==="string"?[c,2]:c);try{draw()}catch(e){bad.push([n,'ERR '+e.message]);return}
  if(document.documentElement.scrollWidth>innerWidth)bad.push([n,'too wide']);if($('now').hidden)return;
  const k=['play','board','items','goal','room','others'].map(i=>$(i).offsetTop).join(' ');places[k]=(places[k]||0)+1;
  for(const d of document.querySelectorAll('#steps .do'))if(d.scrollWidth>d.clientWidth+1)bad.push([n,'tip cut: '+d.textContent]);

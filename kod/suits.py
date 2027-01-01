@@ -1,60 +1,14 @@
 """Which comps an augment suits, and when a comp is far enough ahead to lock it in.
 
-GUIDES  the augments that TFT Academy (Dishsoap and Frodan) lists in its guide for each
-        comp, tftacademy.com/tierlist/comps, patch 19.2b
-OTHERS  the best augments per comp at bunnymuffins.lol/meta (patch 19.2b), and those that do
-        clearly better in one comp at tftanalytics.com (patch 19.1)
-All three were read on December 27, 2026. None of them gives a win rate per comp, so nothing here
-is one. How many points a match is worth is our own number."""
+SEEN  the augments that players of each comp took most, from MetaBot's comp pages (metabot.gg, many
+      players' games recorded by MetaBot Desktop), read December 31, 2026. A line: our comp, the comp
+      it was read from and how many recorded games stand behind it, core picks, common ones. A core
+      pick counts 2, a common one 1. One listed for more than GENERIC comps says nothing about a comp.
+      This shows what goes together, not a win rate. How many points a match is worth is our own number."""
 from collections import Counter
 
 import augments
 import pros
-
-GUIDES = """
-Qiyana Reroll|High Rolling,Trade Sector,Solo Plate,Renegade Circlet,Renegade Crown,All That Shimmers,Radiant Relics,Heroic Grab Bag
-Draven Reroll|All That Shimmers,Shimmerscale Essence,Sword Overflow,Champ Delivery,Focused Fire,Solo Plate,Legion Of Threes,Living Forge
-Jax Reroll|Portable Forge,Living Forge,Forged In Strength,Heroic Grab Bag,Submit to the Pit,Boxing Lessons,3/4 Time,Cooking Pot
-Swiftstriker Kayle|Lucky Gloves,Band of Thieves,Staffsmith,Ascension,Speedy Double Kill,Shimmerscale Essence,Tactician's Kitchen
-Rock Aurora|Promised Protection,Cybernetic Uplink,Glass Cannon,Buried Treasures III,Commerce Core,Wand Overflow,Pandora's Items
-Juggernaut Vayne|Gilded Steel,Bodyguard Training,Ascension,Focused Fire,Cybernetic Implants,Espresso,Buried Treasures III,Cheat Code
-Jazz Ahri|Glass Cannon,Staffsmith,Caster Apprentice,Cybernetic Uplink,Commerce Core,Wand Overflow,Cry Me A River,Hold the Line
-Heartsteel Yone|Big Solo,Bodyguard Training,Tactician's Kitchen,Royalties,Verticality,Slammin',Belt Overflow,FOURcing
-Heartsteel Aphelios|Big Solo,Bodyguard Training,Tactician's Kitchen,Royalties,Verticality,Slammin',Belt Overflow,FOURcing
-Ashe Reroll|Death by a Thousand Cuts,Trade Sector,Cybernetic Uplink,All That Shimmers,Prismatic Ticket,Solo Plate,Carve a Path,Flowing Tears
-Ionic Spark Jinx|Light up the Sky,Verticality,All That Shimmers,Buried Treasures III,Spreading Roots,Spirit Of Redemption,Our Hearts Aligned,Ionic Spark Crown
-Gu Feng Xayah|The Immortal Journey,All That Shimmers,Bodyguard Training,Epic Rolldown,Augmented Power,Booster Pack,Sword Overflow,Carve a Path,Promised Protection,Advanced Loan
-Classical Jhin|Swordsmith,Sword Overflow,Classical Circlet,Epic Rolldown,Deadlier Blades,Focused Fire
-Malzahar Reroll|Staffsmith,Cooking Pot,Deadlier Caps,Wand Overflow,Chalice of Power,Solo Plate,Heroic Grab Bag
-Viego Slayer Reroll|Focused Fire,Heroic Grab Bag,Group Hug,Infinity Protection,Comeback Story,Swordsmith,Sword Overflow,Cybernetic Implants
-Hyperpop Reroll|reroll.exe,Caster Apprentice,Prismatic Ticket,Staffsmith,Solo Plate,Early Learnings,NO SCOUT NO PIVOT
-K/DA Reroll|Deadlier Caps,Prismatic Ticket,Pandora's Bench,Star Power,Chalice of Power,Staffsmith,NO SCOUT NO PIVOT
-Senna Reroll|Pain into Passion,Heroic Grab Bag,Swordsmith,Legion Of Threes,Focused Fire,Glass Cannon,Carve a Path,True Damage Crown
-Zeri Mundo|Carve a Path,Luxury Subscription,Birthday Reunion,Birthday Present,Late Game Specialist,Late Game Scaling,Duo Queue,Level Up!
-Bard Reroll|Legion Of Threes,Dig on This,Jazz Circlet,Solo Plate,Fighter Apprentice,Heroic Grab Bag,Prismatic Ticket,Champ Delivery
-Encore Ezreal Reroll|Carve a Path,Deadlier Blades,Prismatic Ticket,Keeping Tempo,All That Shimmers,Swordsmith,Sword Overflow,Small Squad
-"""
-OTHERS = """
-Qiyana Reroll|High Rolling,All That Shimmers,Cloning
-Swiftstriker Kayle|Death by a Thousand Cuts,Epic Rolldown
-Draven Reroll|Sword Overflow,Cloning,Construct a Companion
-Draven Viego Reroll|Sword Overflow
-Rock Aurora|Promised Protection
-Juggernaut Vayne|Royalties
-Ashe Reroll|All That Shimmers,Death by a Thousand Cuts
-Jazz Jinx|Bodyguard Training,Trait Ladder
-Zeri Mundo|Level Up!,Upward Mobility,Invested
-Vladimir Zeri|Level Up!,Upward Mobility,Invested
-Gu Feng Xayah|Promised Protection
-Viego Slayer Reroll|All That Shimmers,Cloning
-Classical Jhin|Bodyguard Training,Spirit Of Redemption
-Hyperpop Reroll|reroll.exe,Cloning,Prismatic Ticket
-Ionic Spark Jinx|Ionic Spark Prismatic Tour
-Bard Reroll|Dig on This
-K/DA Reroll|Star Power,Prismatic Ticket,Construct a Companion,Cloning
-Malzahar Reroll|Cloning
-"""
-
 
 def family(name):
     """"Swordsmith II" and "Champ Delivery++" are the same augment in a bigger size."""
@@ -65,17 +19,45 @@ def family(name):
     return n
 
 
-SUITS = {}                 # augment: {comp: how many of the sources name it}
-for _text in (GUIDES, OTHERS):
-    for _line in _text.strip().splitlines():
-        _comp, _names = _line.split("|")
-        for _n in dict.fromkeys(family(x) for x in _names.split(",")):
-            SUITS.setdefault(_n, Counter())[_comp] += 1
+SEEN = """
+Draven Reroll|Trickshot Braum, 320|Big Grab Bag,Portable Forge,All That Shimmers|Pandora's Items,Speedy Double Kill,Legion Of Threes,Pandora's Items II,All That Shimmers+,Solo Plate,Baron's Lair,Espresso,Exclusive Customization,It's Me; Baby,Illbeats Circlet,Call To Chaos,Commerce Core,Nesting Anvils+,Pandora's Items II++,The Drop II,U.R.F
+Jax Reroll|Bodyguard Jax, 427|Portable Forge,Spirit Of Redemption,Heroic Grab Bag++|Pandora's Items,He's Electric,Pandora's Bench,Solo Plate,Prismatic Ticket,Big Grab Bag,Team Building,Exclusive Customization,Pandora's Items II+,Ascension,Invested++,Commerce Core,Mad Science,Baron's Lair,Pandora's Items II++,Gain 21 Gold,It's Me; Baby
+Ionic Spark Jinx|Ionic Spark Gwen, 239|Light up the Sky,Forever Burning Brighter|Tibbers! I Can't See the Stage,Our Hearts Aligned,Portable Forge
+Qiyana Reroll|Renegade Evelynn, 357|High Rolling,Portable Forge|Pandora's Items,Big Grab Bag,Heroic Grab Bag++,Exclusive Customization
+Heartsteel Aphelios Yone|Heartsteel Aphelios, 184|Big Solo,Punch Line|Exclusive Customization,Heartsteel Prismatic Tour+
+Classical Jhin|Classical Vladimir, 419|Immortalized in Theater,Big Grab Bag,All That Shimmers|Call To Chaos,Good FOURtune,Invested++,Replication,Solo Plate,Booster Pack+,Epic Rolldown,All That Shimmers+,Baron's Lair,Invested+,Booster Pack++,Spirit Of Redemption,Exclusive Customization,Radiant Relics,Cybernetic Implants,Mad Science,Portable Forge
+Pentakill Mordekaiser|Pentakill Mordekaiser, 139|Portable Forge,Big Grab Bag,Jeweled Lotus|Gathering Storm,Late Game Scaling,All That Shimmers,Patient Study,Radiant Relics,Solo Plate,Booster Pack+,Epoch+,Gain 21 Gold,Invested+,Call To Chaos,Invested++,Good FOURtune,Ascension,Gilded Steel
+Pentakill Mordekaiser|Rock Mordekaiser, 321|Gathering Storm,Portable Forge,Big Grab Bag|Speedy Double Kill,All That Shimmers,Pentakill Prismatic Tour,Pandora's Items,Pentakill Circlet,Epic Rolldown,Ascension,Pandora's Bench,U.R.F,Royalties,Call To Chaos,Exclusive Customization,Good FOURtune,Jeweled Lotus
+Swiftstriker Kayle|Swiftstriker Zeri, 112|Portable Forge,The Drop II,Invested++|Patient Study,Espresso,Young and Wild and Free,Solo Leveling,Solo Plate,Spirit Of Redemption,Baron's Lair,Invested+,Rolling For Days,Heroic Grab Bag++,Big Grab Bag,It's Me; Baby,Max Build
+Ashe Reroll|Juggernaut Annie, 223|Solo Plate,Portable Forge,Big Grab Bag|Pandora's Items II,All That Shimmers,Exclusive Customization,Invested++,Cybernetic Uplink,Radiant Relics,Team Building,Baron's Lair,Heroic Grab Bag++,Pandora's Bench,Seraphim's Staff,All That Shimmers+,Mad Science,Pandora's Items,Prismatic Ticket,Small Grab Bag,World Tour
+Ashe Reroll|Beach Pop Graves, 133|Lifeguard on Duty,Exclusive Customization,Good FOURtune|Pandora's Items II,Trade Sector,Pandora's Bench,Portable Forge,Beach Pop Circlet,4/4 Time,Replication,Spirit Of Redemption,Call To Chaos,Baron's Lair,Big Grab Bag,Construct a Companion,Pandora's Items
+Hyperpop Reroll|Hyperpop Seraphine, 224|reroll.exe,Exclusive Customization|Heroic Grab Bag,Prismatic Ticket,Big Grab Bag,Portable Forge,Staffsmith II
+Juggernaut Vayne|Juggernaut Pyke, 133|All That Shimmers,Portable Forge,Baron's Lair|Cheat Code,Speedy Double Kill,Backup Bows,Espresso,All That Shimmers+,Exclusive Customization,Arcane Viktor-y,Focused Fire,Booster Pack++,Call To Chaos,Nesting Anvils+,Pandora's Items II++,The Drop II
+Jazz Ahri|K/DA Ahri, 89|Booster Pack++,Radiant Relics,Wand Overflow|Cheat Code II,Big Grab Bag,Exclusive Customization,Invested++,Portable Forge,Pandora's Items II+,Promised Protection,The Tower,Time Skip,Ascension,Management Track+,Booster Pack,Good FOURtune,Latent Forge,Lucky Gloves+,Nesting Anvils,Feeling Lucky
+Gu Feng Xayah|Gu Feng Janna, 56|The Immortal Journey,Booster Pack+|Cluttered Mind,Replication,All That Shimmers,Pandora's Items II,Promised Protection,Baron's Lair,Call To Chaos,Max Build,Management Track+,Beltsmith II,Exclusive Customization
+Malzahar Reroll|Prodigy Amumu, 289|Portable Forge,It's Me; Baby,Max Build|Cry Me A River,Bonus Gifts,Replication,Backline Blueprint,Pandora's Items,Ascension,Knowledge Download II,Team Building,Armed and Generous,Booster Pack++,Heroic Grab Bag++,Wand Overflow,Big Grab Bag,Invested++,Staffsmith II,Cybernetic Uplink,Pandora's Items II++
+Viego Slayer Reroll|Slayer Amumu, 249|Big Grab Bag,All That Shimmers+,Fighter Flight II|Pandora's Items,All That Shimmers,Carve a Path,Solo Plate,Backline Blueprint,Pandora's Bench,Radiant Relics,Small Grab Bag,Celestial Blessing II,Cybernetic Implants,Pandora's Items II++,Sword Overflow,Portable Forge,Baron's Lair,Commerce Core,Heroic Grab Bag++,Call To Chaos
+Jazz Jinx|Ionic Spark Jinx, 170|The Drop II,Spirit Of Redemption,Espresso|All That Shimmers,Solo Plate,Pandora's Items,All That Shimmers+,Cybernetic Implants,Epic Rolldown,Invested+,Invested++,Good FOURtune,Nesting Anvils+,Portable Forge,Big Grab Bag,Commerce Core,Exclusive Customization,Jeweled Lotus II,Baron's Lair,Mad Science
+Senna Reroll|True Damage Amumu, 21|Pain into Passion,Portable Forge,Radiant Relics|Pandora's Bench,Trade Sector,Augmented Power,Exclusive Customization,Prismatic Destiny+,Rolling For Days,True Damage Prismatic Tour,Commerce Core,Invested++
+Beach Pop Taliyah|Beach Pop Taliyah, 75|Portable Forge,Lifeguard on Duty,Beach Pop Crown|Baron's Lair,4/4 Time,Pandora's Items II++,U.R.F,Beach Pop Circlet,Golden Gamble++,Good FOURtune,Pandora's Items,Pandora's Items II,Pandora's Items II+,Arcane Viktor-y,Bonus Gifts,Branching Out+,Duo Queue,It's Me; Baby,Max Build,Royalties
+Rock Aurora|R&B Pyke, 80|Promised Protection|
+Rock 7|Rock Pyke, 171|Rock All Nite,Deathbringer|Portable Forge,Big Grab Bag
+"""
+
+GENERIC = 4
+SUITS = {}                 # augment: {comp: 2 core pick, 1 common}
+for _line in SEEN.strip().splitlines():
+    _comp, _from, _core, _common = _line.split("|")
+    for _weight, _names in ((2, _core), (1, _common)):
+        for _n in filter(None, _names.split(",")):
+            _k = SUITS.setdefault(family(_n.replace(";", ",")), Counter())
+            _k[_comp] = max(_k[_comp], _weight)
+SUITS = {n: c for n, c in SUITS.items() if len(c) <= GENERIC}
 
 PULL = 4.0                 # points in lineup.directions for a comp that my first augment suits: what one tier is worth there
 LATER = .5                 # as much of that for the second and third augment
 WIDE = 3                   # an augment that suits more comps than this says less about each
-LEAST = 2.0                # a weak comp with an augment that at least two sources want for it, and for few others:
+LEAST = 2.0                # a weak comp with an augment that its players take as a core pick, and for few others:
 #                            pros' results with it are mostly from matches without that augment. As for augments.apply
 
 
@@ -83,6 +65,24 @@ def made(took):
     """The comp of the augment that made a champion the carry, or None. It isn't one direction
     among others: the augment does nothing anywhere else."""
     return next((augments.HEROES[augments.base(n)][0] for n in took if augments.base(n) in augments.HEROES), None)
+
+
+def lead(static, took):
+    """{comp: how many of my augments} for augments about a trait: these comps go first, as such an
+    augment does nothing in a comp without the trait."""
+    out = Counter()
+    for name in took:
+        if augments.base(name) in augments.HEROES:
+            continue
+        about, fit = about_trait(static, name), suits(static, name)
+        count = {m["name"]: max((sum(t in static["champions"][u]["traits"] for u in m["units"]) for t in about), default=0)
+                 for m in static["meta"]}
+        need = min(3, max(2, max(count.values(), default=0)))     # no comp has three: with the emblem, two are three
+        for m in static["meta"]:
+            n = count[m["name"]]
+            if n >= need or n and m["name"] in fit:
+                out[m["name"]] += 1
+    return out
 
 
 def about_trait(static, name):
@@ -93,22 +93,23 @@ def about_trait(static, name):
 
 
 def suits(static, name):
-    """{comp: sources} for one augment. Empty: it favours no comp in particular."""
+    """{comp: 2 core pick, 1 common or built on the trait} for one augment. Empty: it favours no comp in particular."""
     hero = augments.HEROES.get(augments.base(name))
     if hero:                                     # it makes a cheap champion the carry of a comp of its own
         return {hero[0]: 2}
-    out = Counter(SUITS.get(family(name), ()))
+    names = {m["name"] for m in static["meta"]}
+    out = Counter({c: k for c, k in SUITS.get(family(name), {}).items() if c in names})
     # An emblem, or an augment about one trait, suits the comps that are built on it
     about, built = about_trait(static, name), {}
     for m in static["meta"]:
         n = Counter(t for u in m["units"] for t in static["champions"][u]["traits"])
         built[m["name"]] = max((n[t] for t in about), default=0)
-    most = max(built.values(), default=0)
+    added = {m["name"] for m in static["meta"] if m.get("changed")}
+    most, named = max((n for c, n in built.items() if c not in added), default=0), bool(out)
     for c, n in built.items():                   # three of them is a side trait, unless no comp has more
-        if n >= 4 or n == 3 == most and not out:
+        if n >= 4 or n == 3 == most and not named:
             out[c] += 1
-    names = {m["name"] for m in static["meta"]}
-    return {c: k for c, k in out.items() if c in names}
+    return dict(out)
 
 
 def pull(static, took, tier=4.0):

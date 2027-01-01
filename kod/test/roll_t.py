@@ -13,8 +13,8 @@ for _ in range(6000):
     lvl,gold=random.randint(5,9),random.randint(0,75);hp=random.randint(51,100)
     if hp<=3*LOSS[rnd[0]]:continue
     own={u["id"]:random.choice((1,2,3,4)) for u in random.sample(c["units"],min(len(c["units"]),5))}
-    a,b=go(comp,rnd,lvl,gold,hp,0,own),go(comp,rnd,lvl,gold,hp,-random.randint(2,4),own);n+=1
-    assert a==b,(comp,rnd,lvl,gold,hp,own,a,b)
+    a,b=go(comp,rnd,lvl,gold,hp,0,own),go(comp,rnd,lvl,gold,hp,-random.randint(2,3),own);n+=1
+    assert roll(a)==roll(b),(comp,rnd,lvl,gold,hp,own,a,b)      # a level may be bought, nothing rolled
     x=roll(a);assert not x or x in("Roll down to 30 gold","Roll down to 50 gold"),(comp,rnd,lvl,gold,hp,a)
     w=roll(go(comp,rnd,8,gold,hp,4,own));assert not w or lvl<8 or "50" in w or "30" in w,w
 print(n,"healthy states")

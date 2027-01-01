@@ -6,6 +6,10 @@ from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 T.CACHE="/tmp/none_carry.json";T.fetch_riot=lambda:{"img":{},"augments":{}}
 st=T.load_static();g=W.Game(st);w=W.Watcher(g,"/tmp/x/debug");w.status,w.reading="Reading TFT",True;V,B=st["itemValues"],st["best"]
+# no pro comp is carried by Graves any more, and this match was: the test brings its own
+rg=next(c for c in st["meta"] if c["name"]=="Juggernaut Vayne")
+st["meta"].append({**rg,"name":"Renegade Graves","carry":"Graves","carry2":None,"units":"Graves,Zac,Taric,Braum,Evelynn,Aurora,Yorick,Pyke".split(","),"builds":{"Graves":["BV","GL","BG"],"Zac":["VN","RV","GG"]}})
+st["plans"]["Renegade Graves"]=st["plans"]["Juggernaut Vayne"]
 srv=ThreadingHTTPServer(("127.0.0.1",8861),T.make_handler(st,g,w,8861));srv.polled=srv.opened=False
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 def board(t):
@@ -15,19 +19,16 @@ def board(t):
     g.team=set(t)
 seen=lambda gr,m:[g.see_equipped(gr,V,B,0,m) for _ in"ab"]
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={"width":424,"height":765});pg.goto("http://127.0.0.1:8861/");pg.wait_for_selector("text=Current play")
+    b=p.chromium.launch(channel="chrome");pg=b.new_page(viewport={"width":424,"height":765});pg.goto("http://127.0.0.1:8861/");pg.wait_for_selector("text=Current play")
     row=lambda:pg.eval_on_selector_all("#items .unit","e=>e.filter(u=>u.dataset.job).sort((a,b)=>['carry now','end-game carry','main tank','main tank later','second carry','second tank','also wears items','planned'].indexOf(a.dataset.job)-['carry now','end-game carry','main tank','main tank later','second carry','second tank','also wears items','planned'].indexOf(b.dataset.job)).map(u=>u.querySelector('img').alt+': '+[...u.querySelectorAll('.slot')].map(x=>x.getAttribute('aria-label').replace(/, (?!built).*/,'')).join(' + '))")
     def lock(n):
         t=time.time();pg.evaluate("n=>act({do:'lock',name:n})",n);pg.wait_for_function("n=>document.querySelector('#goal').innerText.includes('Locked in: '+n)",arg=n,polling=5);return row(),time.time()-t
-    # a stand-in holds the locked carry's items, so they change with the comp
-    board({"Taric":4,"Viego":1,"Renata Glasc":1});a,_=lock("Juggernaut Vayne");c,_=lock("Renegade Graves");print(a[0],"|",c[0]);assert a[0]!=c[0] and "holds them for Graves" in c[0]
-    # and the window says so in plain sight, for the carry only, until Graves is on the board
-    said=lambda:pg.eval_on_selector_all(".later","e=>e.map(x=>[...x.querySelectorAll('img')].pop().alt)");assert said()==["Graves"],said()
+    # the list shows my board only, whatever comp is locked
+    board({"Taric":4,"Viego":1,"Renata Glasc":1});a,_=lock("Juggernaut Vayne");c,_=lock("Renegade Graves");assert not any(x.startswith(("Vayne","Graves")) or "not on" in x for x in a+c),(a,c)   # only who is on my board
     # his own carry is there, and built items are his, not a cheaper champion's who could use them too
     board({"Taric":4,"Ashe":3,"Graves":1,"Zoe":1,"Annie":1,"Zac":1,"Syndra":2});g.rank_gap={2:0,3:0}
     time.sleep(.5);seen([["NG","TV","TV"]],[2]);seen([["BB"],["NG","TV","TV"]],[1,2]);seen([["BB","WL"],["NG","TV","TV"]],[1,2]);T.view(st,g,w)
     assert sorted(g.units["Graves"]["items"])==["BB","WL"] and g.units["Taric"]["items"],{k:u["items"] for k,u in g.units.items()}
-    time.sleep(1);assert said()==[],said()
     # moved to a champion with one star
     seen([["BB","WL"],["NG","TV","TV"]],[1,1]);assert len(g.units["Zac"]["items"])==3 and not g.units["Taric"]["items"]
     # nothing to see for a moment: they are still his

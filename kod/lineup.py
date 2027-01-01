@@ -53,7 +53,9 @@ def points(static, trait):
     """What n = 0 to 15 champions of a trait add, with the augments I took."""
     at = static["traits"].get(trait, ())
     top = [max((x for x in at if x <= n), default=0) for n in range(16)]
-    return augments.steps(static, trait, [x * TRAIT[(x > 3) + (x > 5)] if x > 1 or at == [1] else ONE * x for x in top])
+    out = augments.steps(static, trait, [x * TRAIT[(x > 3) + (x > 5)] if x > 1 or at == [1] else ONE * x for x in top])
+    e = static.get("extra", {}).get(trait, 0)       # a worn emblem: one more than the champions themselves
+    return [out[0], *(out[min(15, n + e)] for n in range(1, 16))] if e else out
 
 
 def strength(static, team, have, items, goal=(), now=()):
@@ -265,7 +267,7 @@ def purpose(static, u, team, have, goal, targets):
     return f"{'front line' if tank else 'damage'} until {gone[0]} comes" if gone else "front line" if tank else "damage"
 
 
-def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), stage=2, losing=False, exact=True, core=(), hold=(), fixed=()):
+def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), stage=2, losing=False, exact=True, core=(), hold=(), fixed=(), focus=None, three=()):
     """What to play now. field: {champion: copies} on the board, bench: the
     same for the rest. Returns the board to play, who to swap, what is worth
     buying with the reason, who to upgrade and who comes in at the next level.
@@ -277,6 +279,13 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
         static = {**static, "aim": AIMS.get(max(2, stage), AIMED)}
     ch, have = static["champions"], {**bench, **field}
     team, base = best(static, have, level, items, goal, field, core)
+    # A pair I'm building towards in my comp isn't benched while a single copy from outside it plays
+    for u in sorted(u for u in field if u not in team and u in goal and u in targets and have[u] >= 2):
+        spare = [w for w in team if w not in goal and have[w] < 2]
+        if spare:
+            w = min(spare, key=lambda w: (len(items.get(w, ())), ch[w]["cost"], w))
+            team = team - {w} | {u}
+            base = strength(static, list(team), have, items, goal, field)
     mine = set(team)                             # the best board without buying anybody
     up = sorted((u for u in team if have[u] < 3), key=lambda u: (-have[u], u not in targets, -len(items.get(u, ())),
                                                                  -ch[u]["cost"], u))
@@ -316,6 +325,10 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
     # 2. The champions the comp is built around
     taken = {b["id"] for b in out["buy"]}
     for u in ids:
+        # A copy that makes no star yet is for the carry, the main tank and whom a reroll comp turns into 3 stars
+        other = u in have and focus is not None and u not in focus and u not in three
+        if u in have and focus is not None and have[u] >= 3 and u not in three or other and not calm(ch[u]["cost"]):
+            continue
         if u in targets and u not in taken and have.get(u, 0) < 9 and cheap(u) and not (ch[u]["cost"] >= 4 and have.get(u, 0) >= 3):
             take(u, f"another {ch[u]['name']} for {stars(have[u]) + 1} stars" if u in have else "a key champion for your comp"
                  + (" and fills your free spot" if len({*have, *(b["id"] for b in out["buy"])}) < level else ""))
@@ -324,6 +337,8 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
     for u in ids:
         # one copy that makes no star yet of somebody outside the locked comp isn't worth interest
         # with a comp to go for: only its champions and whoever holds items, not everybody who stands there
+        if focus is not None and u not in focus and u not in three and not calm(ch[u]["cost"]):
+            continue
         if u in team and u not in taken and have[u] < 3 and (not goal or u in goal or u in targets or items.get(u)) and cheap(u):
             take(u, f"another {ch[u]['name']} for 2 stars")
     # 4. Newcomers: the strongest board counts the shop too, as far as the gold goes.
@@ -428,6 +443,14 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
     # Selling. A 1-star gives all its gold back. First what I have no use for, then
     # single copies on the way to a star, and those only when that reaches the next interest step
     hold = set(hold) | {b["id"] for b in out["buy"]}
+    # nor whom my trait augment or emblem is about, or a high trait step stands or falls with
+    t = static.get("taken") or {}
+    kin = {x for x, v in t.get("trait", {}).items() if v > 1} | set(t.get("member", ())) | set(t.get("emblem", ()))
+    for x, at in static["traits"].items():
+        of = [u for u in have if x in ch[u]["traits"]]
+        n = len(of) + static.get("extra", {}).get(x, 0)
+        if x in kin or n >= 5 and n in at:
+            hold |= set(of)
     aim = set(goal) | set(targets) | set(more) | hold
     lots, none = [], []
     for u in have:

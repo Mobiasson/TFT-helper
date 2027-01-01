@@ -6,7 +6,7 @@ import tft_helper as T,watcher as W,lineup as L,faces as F
 T.CACHE="/tmp/trust.json";T.fetch_riot=lambda:{"img":{},"augments":{}};st=T.load_static();ch=st["champions"]
 clk=[1000.0];W.time.time=lambda:clk[0]
 # A swap never ends a trait of the comp I locked in
-c=next(m for m in st["meta"] if m["name"]=="Renegade Graves");on=dict(Taric=3,Ashe=3,Zoe=3,Graves=3,Annie=1,Qiyana=1,Zac=2)
+c=dict(units="Graves,Zac,Taric,Braum,Evelynn,Aurora,Yorick,Pyke".split(","));on=dict(Taric=3,Ashe=3,Zoe=3,Graves=3,Annie=1,Qiyana=1,Zac=2)
 core=T.core_traits(st,on,{"units":[{"id":u} for u in c["units"]]});assert ("Renegade",2) in core,core
 r=L.advise(st,on,{"Syndra":3},[],7,20,{},c["units"],[],4,True,True,core);assert "Qiyana" not in r["out"] and "Graves" not in r["out"],r
 # Never opposite tips, whatever I hold

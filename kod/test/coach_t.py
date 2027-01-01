@@ -11,7 +11,7 @@ d=lambda r:" | ".join(s["do"] for s in r["steps"])
 me=["Jax","Nasus","Kennen","Lillia","Samira"]
 def has(t,*a,**k):
     r=go(*a,**k);assert t in d(r),(t,d(r));return r
-r=full={"Jax":3,"Nasus":3,"Kennen":1,"Lillia":1}
+r=full={"Seraphine":3,"Jax":3,"Nasus":3,"Kennen":1,"Lillia":1}
 def go(comp,rnd,lvl,xp,gold,hp,owned,shop=(),riv=0,**k):
     o=owned if isinstance(owned,dict) else {o:1 for o in owned}
     r=coach(ch,{**C[comp],"rivals":riv},st["plans"][comp],o,list(o),list(shop),rnd,lvl,xp,gold,hp,**k)
@@ -23,8 +23,8 @@ has("Don't level yet","Classical Jhin",(2,1),3,(2,6),8,100,jh)
 has("Level to 4","Classical Jhin",(2,1),3,(2,6),8,100,{"Lucian":3})
 has("Level to 6","Jax Reroll",(3,3),5,(6,20),36,78,me)
 has("Save for level 6","Classical Jhin",(3,2),5,(2,20),22,80,jh)
-has("Level to 7","Classical Jhin",(3,5),6,(20,36),50,60,jh)
-has("Save for level 7","Classical Jhin",(3,5),6,(10,36),50,60,jh)
+has("Level to 7","Classical Jhin",(3,6),6,(20,36),50,60,jh)
+has("Save for level 7","Classical Jhin",(3,6),6,(10,36),50,60,jh)
 has("Level to 7","Classical Jhin",(4,1),6,(20,36),50,60,jh)
 has("Buy XP down to 50","Classical Jhin",(3,6),6,(0,36),58,60,jh)
 has("Level to 8","Classical Jhin",(4,2),7,(48,60),50,60,jh)
@@ -39,7 +39,7 @@ assert "Level to 9" not in d(go("Classical Jhin",(5,5),8,(40,68),70,60,jh))
 has("Roll down to 30 gold","Jax Reroll",(3,2),6,(0,36),44,70,me)
 has("Save to 50","Jax Reroll",(3,2),6,(0,36),44,70,full)
 has("Roll down to 50","Jax Reroll",(3,6),6,(2,36),58,70,full)
-has("Roll down to 50","Hyperpop Reroll",(3,2),5,(2,20),60,80,hy)
+has("Roll down to 50","Hyperpop Reroll",(3,5),6,(2,36),60,80,hy)
 has("Stay at 50","Hyperpop Reroll",(3,2),5,(2,20),50,80,hy)
 assert "Level" not in d(go("Jax Reroll",(4,5),6,(2,36),60,70,full))
 has("Level to 7","Jax Reroll",(4,5),6,(20,36),50,70,{"Jax":9,"Nasus":9})
@@ -48,9 +48,9 @@ has("Roll down to 30 gold","Viego Slayer Reroll",(4,1),7,(0,60),40,70,["Viego"])
 has("Reroll 4 times","Jax Reroll",(2,2),3,(2,6),12,100,["Jax"])
 assert "Reroll 4" not in d(go("Jax Reroll",(2,2),3,(2,6),12,100,["Jax","Seraphine"])) and "Reroll 4" not in d(go("Classical Jhin",(2,2),3,(2,6),12,100,["Jax"]))
 # fast 9: no roll-down on 8 while healthy, roll on 9
-assert "Roll" not in d(go("Vladimir Zeri",(4,3),8,(0,68),40,85,["Bard"]))
-has("Save for level 9","Vladimir Zeri",(4,3),8,(0,68),40,60,["Bard"])    # a 5-cost at level 8: 1 in 7 with that gold
-has("Roll down to 30","Vladimir Zeri",(5,2),9,(0,68),60,80,["Bard"])
+assert "Roll" not in d(go("Vladimir Fast 9",(4,3),8,(0,68),40,85,["Bard"]))
+has("Save for level 9","Vladimir Fast 9",(4,3),8,(0,68),40,60,["Bard"])    # a 5-cost at level 8: 1 in 7 with that gold
+has("Roll down to 30","Vladimir Fast 9",(5,2),9,(0,68),60,80,["Bard"])
 has("Save to 50","Jax Reroll",(3,5),6,(0,36),44,70,me)   # one roll-down, then save
 # health: two losses, one loss
 has("Roll down to 10","Jax Reroll",(4,2),6,(2,36),30,22,full)
@@ -68,7 +68,7 @@ A=st["augments"];A.update({n:{"desc":"","traits":t} for n,t in {"Hedge Fund":[],
 r=T.rate_augments(st,["Hedge Fund","Slayer Crown","Cloning"],{"Bodyguard":4},[C["Jax Reroll"]],[],{},5)
 assert [x["name"] for x in r]==["Cloning","Hedge Fund","Slayer Crown"],r
 # from the match that ended 7th: a round behind, 8 of 10 XP, 44 gold: 4 gold is level 5 now, at no interest
-f="Heartsteel Yone";up=lambda rnd,lv,xp,g,hp,streak:coach(ch,C[f],st["plans"][f],{"Sett":3},["Sett"],[],rnd,lv,xp,g,hp,streak=streak)["steps"]
+f="Heartsteel Aphelios Yone";up=lambda rnd,lv,xp,g,hp,streak:coach(ch,C[f],st["plans"][f],{"Sett":3},["Sett"],[],rnd,lv,xp,g,hp,streak=streak)["steps"]
 assert up((3,1),4,(8,10),44,81,-1)[0]["do"]=="Level to 5",up((3,1),4,(8,10),44,81,-1)
 assert up((2,2),3,(4,6),9,95,-1)[0]["do"]=="Don't buy XP"
 # sitting on gold while losing stands out, and only then

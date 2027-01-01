@@ -3,6 +3,7 @@
 Only looks at pixels already on screen and at mouse clicks inside the TFT
 window. It never touches game memory and never sends input to the game.
 """
+import zlib
 import base64
 import ctypes
 import difflib
@@ -12,6 +13,7 @@ import re
 import sys
 import threading
 import time
+import traceback
 import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +24,8 @@ import numpy as np
 from PIL import Image
 
 import augments
+import enemies
+import capture
 from coach import ODDS
 from faces import Faces
 from icons import Icons, components, download
@@ -47,7 +51,7 @@ FORGET = 240       # after this long off the board it was probably sold
 GRACE = 8          # seconds a champion stays listed after it seems to leave the board
 ICON = 60                  # and one icon of a row, when it is neither on the item bench nor on somebody else
 FEWER, NONE = 20, 90  # seconds that items on my champions must be out of sight before they count as gone
-GOLDEN = 15                # seconds somebody has to show 3 stars before I believe it against my own count
+GOLDEN = 3                 # seconds somebody has to show 3 stars before I believe it against my own count
 MOST_LOST = 30             # health a round can cost at most, with room to spare. Our own number
 CLEAR = .72                # how alike a champion has to look whom my shop never had. From eight matches
 CLAIM = 12                 # so long another name has to stay over the items of somebody I recognised
@@ -195,6 +199,15 @@ def marks_of(a, places):
     return out
 
 
+# The two gold arrows of a 3-star as they look in a window 900 high (13 rows of 20 grey pixels)
+GOLD_MARK = np.frombuffer(zlib.decompress(base64.b64decode(
+    "eNoBBAH7/mZlZ2ZjZmNVOyIaGR4hFxo2KigkZ2NgYWNoVFAXHUpmSQ8YjdLNzNNkYmJnZ2JTFCWC158vK3nOrIyO"
+    "hmNiZGVeUhwef9u1Pxpy26E/DxMTZWhlXUYkEozPqjImjtGpLh4HO6BhXWBRIg1/qJw+KXS3mzMVahInylthRBgf"
+    "X496NChhmn46HoKVFDS0W107F0CWgB8eW45vIhhgnpYNJaFfWDgfNXtzLSRIg38zGU17gBIfjWBfSC8WIGJzOhgz"
+    "bnEsFjFZGyFpYFpVTTQZLm5lNyInZ24wGR0QLGJiW1dfSjwXLnBxQBwmcHI6FgsZPlRcXVdRTjAZNV1lQxUobWFH"
+    "JRoZr/VT3A==")), np.uint8).reshape(13, 20)
+
+
 def rank_mark(p, x, y, h):
     """The stars, by the mark left of a health bar: one brown arrow, a blue
     diamond or two gold arrows."""
@@ -205,12 +218,19 @@ def rank_mark(p, x, y, h):
     blue = mark[:, 2].mean() - mark[:, 0].mean()
     if blue > 15:
         return 2
-    if blue < -30:
-        far = cut(.023, .0165, .0014, .0056)
-        gold = (far[:, 0] > 140) & (far[:, 1] > 105) & (far[:, 2] < far[:, 0] - 50)
-        if gold.sum() >= 2 and (far.max(1) < 60).sum() >= 3:
-            return 3
-    return 1
+    return 3 if blue < -30 and gold_mark(p, x, y, h) else 1
+
+
+def gold_mark(p, x, y, h):
+    """Are those the arrows of a 3-star? Gold alone also shines from effects
+    behind a 1-star, and a few pixels of the arrows are easily missed: so the
+    whole shape is looked for, a couple of pixels either way."""
+    k, row = h / 900, int(y + .5)
+    a = p[max(0, row - round(7 * k)):row + round(10 * k), max(0, int(x) - round(25 * k)):max(0, int(x) - round(k))]
+    if a.shape[0] < 13 * k or a.shape[1] < 20 * k:
+        return False
+    a = cv2.resize(cv2.cvtColor(a.astype(np.uint8), cv2.COLOR_RGB2GRAY), (24, 17), interpolation=cv2.INTER_AREA)
+    return float(cv2.matchTemplate(a, GOLD_MARK, cv2.TM_CCOEFF_NORMED).max()) > .6
 
 
 def stars(copies):
@@ -703,6 +723,7 @@ class Game:
             self.fresh = []          # (height, when, place) bars that came to the bench, not yet known whose
             self.badges, self.badge_try = {}, {}      # who wears an emblem: {champion: last seen}, {champion: (first, last)}
             self.roll_told = None    # (round, level) I told him to roll in
+            self.gold_tip = None     # the roll or save decision of this round
             self.dim = set()         # known by an unclear face only: counted, but no tip names them
             self.looks = {}          # (champion, stars) -> {heights of its bar}
             self.seat_log = []       # (time, champions on the bench) of the last minute
@@ -734,6 +755,8 @@ class Game:
             self.my_traits = {}
             self.components = {}
             self.opponents = {}      # name -> {traits, seen, next, dead}
+            self.upgrades = {}              # name -> {champion: stars} from the game's notes
+            self.foes = {}                   # name -> what I saw of him in fights and on his board
             self.owner = "me"        # whose board is on screen
             self.last = None
             self.shown = None        # the panel stored last
@@ -755,6 +778,7 @@ class Game:
             self.gold = self.gold_try = self.xp = self.xp_try = None
             self.health = self.health_try = None
             self.golden = {}                     # who shows 3 stars although I count fewer copies, and since when
+            self.gold_row = {}                   # who wears his items under the 3-star mark, and since when
             self.health_n = self.health_at = 0       # health_at: the round I last read it in
             self.auto_bench = False  # components are read from the screen
             self.bench_try = self.equipped_try = self.marks_try = None
@@ -809,6 +833,30 @@ class Game:
                         difflib.SequenceMatcher(None, norm(n), norm(x)).ratio() > .75
                         for x in self.names):
                     self.names.append(n)
+
+    def see_them(self, who, found):
+        """Opponents' champions seen in one picture, [(champion, stars)]. What two pictures of
+        a round agree on replaces what I saw of that player before: he may have sold."""
+        with self.lock:
+            rec = self.foes.setdefault(who, {"round": None, "n": Counter(), "stars": {}, "units": {}})
+            if rec["round"] != self.stage:
+                rec.update(round=self.stage, n=Counter(), stars={})
+            for champ, stars in dict(sorted(found, key=lambda f: f[1])).items():
+                rec["n"][champ] += 1
+                rec["stars"][champ] = max(stars, rec["stars"].get(champ, 0))
+            sure = {c: rec["stars"][c] for c, n in rec["n"].items() if n >= enemies.LOOKS}
+            if sure:
+                rec["units"] = sure
+
+    def see_upgrades(self, notes):
+        """Somebody else's new 2 or 3-star, as the game announced it."""
+        with self.lock:
+            known = {norm(n): n for n in self.names}
+            for who, champ, stars, *_ in notes:
+                who = match(who, known, .7) or (who if len(self.names) < 7 else None)
+                if who and who != self.my_name:
+                    have = self.upgrades.setdefault(who, {})
+                    have[champ] = max(stars, have.get(champ, 0))
 
     @staticmethod
     def blank():
@@ -1036,6 +1084,17 @@ class Game:
         if self.face_team and self.face_team[1] == (traits, self.level) and self.face_team[0] <= set(self.units):
             self._stand(self.face_team[0])
 
+    def _their_board(self, traits):
+        """Who stands on somebody else's board, from the trait list. With traits the list has
+        no room for ("2+"), the board has to be tried at sizes near my own level."""
+        sure = solve_any(self.static, traits)[0]
+        level = self.level or 7
+        for size in (level, level + 1, level - 1) if not sure and self.more else ():
+            sure = solve_any(self.static, traits, size=size, more=self.more)[0]
+            if sure:
+                break
+        return sorted(sure or [])
+
     def _unused(self, traits):
         """Forget emblems when the champions alone explain the list exactly:
         misread once, or no longer worn. A real one is believed again."""
@@ -1072,8 +1131,8 @@ class Game:
                 self.misses[uid] = 0 if on else self.misses[uid] + 1
             return
         o = self.opponent(self.owner)
-        if o["traits"] != traits:
-            o["units"] = sorted(solve_any(self.static, traits)[0] or [])
+        if o["traits"] != traits or not o["units"]:
+            o["units"] = self._their_board(traits)
         o["traits"], o["seen"] = dict(traits), now
 
     def see_stage(self, stage, level, xp=None, gold=None):
@@ -1359,14 +1418,14 @@ class Game:
             self.stand = len(board)
             if len(board) >= self.most[1] or self.room != self.most[0]:
                 self.most = self.room, len(board), now
-            # Nobody gets to 3 stars unseen: something shines over the end of his bar
+            # The mark is the game's own word, so it wins over the copies I counted: after a
+            # moment, as a face can be named wrong
             known = lambda k: self.units[k]["count"] if k in self.units else 9
-            # Seen that way for a while on somebody who had 2 stars, it is no shine: then I missed the copies
-            gold = {b["name"] for b in bars if b["name"] and b["stars"] == 3 and 3 <= known(b["name"]) < 6}
+            gold = {b["name"] for b in bars if b["name"] and b["stars"] == 3 and known(b["name"]) < 9}
             less = {b["name"] for b in bars if b["name"] and b["stars"] < 3 and b["seat"] is None}
             self.golden = {k: self.golden.get(k, now) for k in {*gold, *self.golden} - less if k in self.units}
             real = {k for k in gold if now - self.golden.get(k, now) > GOLDEN}
-            bars = [{**b, "stars": stars(known(b["name"]))} if b["name"] and b["stars"] == 3 and known(b["name"]) < 6 and b["name"] not in real else b for b in bars]
+            bars = [{**b, "stars": stars(known(b["name"]))} if b["name"] and b["stars"] == 3 and known(b["name"]) < 9 and b["name"] not in real else b for b in bars]
             bars = self._denied(self._odd(bars, now), now)
             self.nameless = sum(not b["name"] for b in bars if b["seat"] is not None)
             board = [b for b in bars if b["seat"] is None]
@@ -1377,6 +1436,16 @@ class Game:
                     sees[b["name"]] += 3 ** (b["stars"] - 1)
             # Bars I can't name, on glowing hexes, and as many on my team by its traits
             # that I don't see: with one way to match them by their stars, that is them
+            # A 3-star looks nothing like the face I learned, but its mark can't be mistaken and
+            # nobody benches one: as many such bars as 3-stars I haven't named, and they are these
+            gold = [i for i, b in enumerate(bars) if not b["name"] and b["stars"] == 3 and b["seat"] is None]
+            done = [k for k, u in self.units.items() if stars(u["count"]) == 3 and k not in sees]
+            if gold and len(gold) == len(done):
+                bars = list(bars)
+                for i, k in zip(gold, done):
+                    sees[k] += 9
+                    bars[i] = {**bars[i], "name": k if len(gold) == 1 else "?", "is": k}
+                board, blank = [b for b in bars if b["seat"] is None], [b for b in bars if not b["name"]]
             left = (self.team or set()) - set(sees)
             open_ = [i for i, b in enumerate(bars) if not b["name"] and b["seat"] is None]
             if len(open_) == len(left) and 0 < len(left) < 4 and len(board) == len(self.team):
@@ -1889,6 +1958,13 @@ class Game:
                     old = self.wears_at.get(k)      # stars don't go down, so fewer means another champion
                     if k and marks[i] and places[i] and not (old and old[2] > marks[i]):
                         self.wears_at[k] = *places[i], marks[i]
+            if not enemies:                      # faces don't know every 3-star: his items tell who he is
+                gold = {k for k, g in given.items() for i, row in enumerate(groups)
+                        if row is g and marks[i] == 3 and set(g) & set(self.units.get(k, {}).get("items", ()))}
+                self.gold_row = {k: self.gold_row.get(k, t) for k in gold}
+                for k in gold:
+                    if t - self.gold_row[k] >= GOLDEN and not self.units[k]["manual"]:
+                        self.units[k]["count"] = max(9, self.units[k]["count"])
             for k, u in self.units.items():
                 if sorted(u["items"]) != sorted(given.get(k, [])):
                     u["items"] = list(given.get(k, []))
@@ -1998,6 +2074,25 @@ class Game:
                         rest[0]["items"].remove(x)
                 u["items"] = list(g)
             u["seen_items"] = True
+
+    def see_carousel(self, keys, rnd):
+        with self.lock:
+            car = self.__dict__.get("car")
+            if not car or car["round"] != (self.games, rnd):
+                car = self.car = {"round": (self.games, rnd), "top": 0, "looks": [], "ever": set()}
+            if keys:
+                car["top"] = max(car["top"], len(keys))
+                car["looks"] = car["looks"][-1:] + [set(keys)]
+                car["ever"] |= set(keys)
+
+    def carousel(self):
+        """(items on the carousel now, all seen on it), or None. Two looks together: a
+        champion behind a name plate for a moment isn't gone. Few badges: no carousel."""
+        with self.lock:
+            car = self.__dict__.get("car")
+            if not car or car["round"] != (self.games, self.stage) or car["top"] < 5 or len(car["looks"]) < 2:
+                return None
+            return car["looks"][0] | car["looks"][1], set(car["ever"])
 
     def see_augments(self, names):
         with self.lock:
@@ -2570,6 +2665,8 @@ class Reader:
         top, height = PLAYERS[1], PLAYERS[3] - PLAYERS[1]
         out = []
         lines = self.lines(part)
+        self.upgrades = self.read_upgrades(part, lines)
+        lines = [l for l in lines if not any(l[0] == u[3] for u in self.upgrades)]
         self.health, self.panel = self.find_health(lines, part.width), None
         if self.health is None and self.last_health <= 35:
             self.health = self.small_health(part)
@@ -2604,6 +2701,28 @@ class Reader:
         if sum(near for *_, near in out) * 2 < len(out):
             return []
         return [(t, y) for t, y, _ in out if not match(t, self.traits, .95)]
+
+    def read_upgrades(self, part, lines):
+        """[(player, champion, stars, champion text)] from the notes the game puts over the
+        player list when somebody makes a 2 or 3-star: name, under it portrait, champion and stars."""
+        out, px = [], np.asarray(part.convert("RGB")).astype(int)
+        for t, x0, y0, x1, y1 in lines:
+            champ, h = self.champs.get(norm(t)), y1 - y0
+            if not champ:
+                continue
+            above = [l for l in lines if 0 < y0 - l[2] < 2.2 * h and -2.5 * h < l[1] - x0 < .5 * h and len(norm(l[0])) >= 3]
+            if not above:
+                continue
+            a = px[int(y1 - .05 * h):int(y1 + .9 * h), max(0, int(x0 - .1 * h)):int(x0 + 3.2 * h)]
+            if not a.size:
+                continue
+            white = ((a.min(2) > 150) & (a[..., 2] >= a[..., 0] - 10)).astype(np.uint8)
+            _, _, boxes, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
+            stars = sum(.25 * h < bw < .9 * h and .25 * h < bh < .9 * h and area > .25 * bw * bh
+                        for _, _, bw, bh, area in boxes[1:])
+            if stars in (2, 3):
+                out.append((max(above, key=lambda l: l[2])[0], champ, int(stars), t))
+        return out
 
     def read_row(self, img, y, names):
         """The name in the player list row at height y."""
@@ -2656,6 +2775,7 @@ class Window:
         self.u.GetAsyncKeyState.argtypes = [ctypes.c_int]
         self.u.GetAsyncKeyState.restype = ctypes.c_short
         self.mss = mss.MSS() if hasattr(mss, "MSS") else mss.mss()
+        self.behind, self.covered_ok = None, False  # did the last picture come from the window itself
 
     def exe(self, h):
         """Program name behind a window, the same thing Task Manager shows."""
@@ -2714,18 +2834,32 @@ class Window:
         return p.x, p.y, r.right, r.bottom
 
     def grab(self):
+        self.covered_ok = False
         h = self.find()
         if not h:
+            if self.behind:
+                self.behind.stop()
             return None
         x, y, w, hh = self.rect(h)
         if w < 300 or hh < 200:
             return None
+        self.behind = self.behind or capture.Behind()
+        try:
+            offset = capture.inside(self.u, h, x, y)
+            img = offset and self.behind.grab(h, offset, (w, hh))
+        except Exception:                # reading the screen still works
+            img = None
+        if img:
+            self.covered_ok = True
+            return img
         s = self.mss.grab({"left": x, "top": y, "width": w, "height": hh})
         return Image.frombytes("RGB", s.size, s.bgra, "raw", "BGRX")
 
     def front(self):
         """Is the game or the helper the window in use? Otherwise something
         else may cover the game, and that is nobody's business."""
+        if self.covered_ok:              # the picture holds the game window only
+            return True
         h = self.u.GetForegroundWindow()
         if h and h == self.handle:
             return True
@@ -2748,6 +2882,7 @@ class Window:
 
 class Watcher:
     def __init__(self, game, debug_dir):
+        self.eyes, self.watched = enemies.Eyes(), 0.0
         self.asked_in = 0
         self.asked = Counter()                   # shop cards looked at for Collab
         self.game, self.debug_dir = game, debug_dir
@@ -2854,6 +2989,9 @@ class Watcher:
     def items(self, img, reader):
         """Items on my champions. Takes a while, so it has its own loop."""
         g = self.game
+        rnd = g.stage
+        if reader.icons and rnd and rnd[0] >= 2 and rnd[1] == 4:
+            g.see_carousel(reader.icons.carousel(np.asarray(img)[:, :, ::-1]), rnd)
         if reader.icons and not self.elsewhere(img):
             a = np.asarray(img)
             groups, enemies = reader.icons.equipped(a[:, :, ::-1])
@@ -3034,12 +3172,32 @@ class Watcher:
             g.see_bars(*health_bars(np.asarray(img))[:3])
             g.see_sign(free_sign(np.asarray(img)))
 
+    def watch_them(self, img, reader):
+        """Whom I'm fighting or looking at, and who stands there. No click needed."""
+        g, now = self.game, time.time()
+        if now - self.watched < .7 or self.eyes is False:
+            return
+        self.watched, a = now, np.asarray(img)
+        if not enemies.red_bars(a):
+            return
+        who = g.owner if g.owner != "me" and not g.unsure else None
+        if not self.elsewhere(img) or who is None:   # a fight: the name above the other little legend
+            names = self.whose(self.cached(img, BOARD, reader.read_board_names)) - {"me"}
+            who = names.pop() if len(names) == 1 else None
+        if who in g.names:
+            try:
+                g.see_them(who, self.eyes.look(a))
+            except Exception:                    # no network here: the rest must go on
+                traceback.print_exc()
+                self.eyes = False
+
     def elsewhere(self, img):
         """Is somebody else's board on screen, or was it in this picture?"""
         return self.away or getattr(img, "away", False)
 
     def rest(self, img, reader, tick):
         """Player list, items and augments, in turns."""
+        self.watch_them(img, reader)
         turn, g, traits, mine = tick % 4, self.game, self.traits or {}, not self.elsewhere(img)
         if not self.split:
             self.quick(img, reader)
@@ -3070,6 +3228,7 @@ class Watcher:
             if g.health is not None:
                 reader.last_health = g.health    # what I believe, not what was last read
             g.see_names([n for n, _ in found])
+            g.see_upgrades(getattr(reader, "upgrades", ()))
             if g.names:                          # keep only real player names
                 known = {norm(n): n for n in g.names}
                 found = [(m, y) for m, y in ((match(t, known, .7), y) for t, y in found) if m]

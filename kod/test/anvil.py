@@ -29,10 +29,10 @@ def pick(offered,comp,units,parts,bench=(),stage=(3,2)):
     g.team=set(units);g.components=dict(parts);g.see_anvil(offered);v=T.view(st,g,w);s=v["play"]["steps"][0];ok("the pick is the one step",s["do"]=="Pick "+v["augments"][0]["name"])
     print(s["do"],"|",s["why"]);return s["do"][5:],s["why"],v
 V="Viego Slayer Reroll";U={"Viego":(3,["BL"]),"Sett":(3,["VN"]),"Kayn":(3,[])};C=["Chain Vest","Sparring Gloves","Needlessly Large Rod","Tear of the Goddess"]
-a,y,_=pick(C,V,U,{"T":1});ok("finishes the carry's item",a=="Sparring Gloves" and "Finishes Hand of Justice for Viego, with your Tear" in y)
-a,y,_=pick(C,V,U,{"T":1,"L":1});ok("not the half of what he can already build",a!="Sparring Gloves")
-a,y,_=pick(["Hand of Justice","Rabadon's Deathcap","Dragon's Claw"],V,U,{});ok("a finished item for the carry",a=="Hand of Justice" and "For Viego" in y)
-a,y,_=pick(["Hand of Justice","Warmog's Armor","Rabadon's Deathcap"],V,U,{},["TL"]);ok("not the one that lies on his bench",a!="Hand of Justice")
+a,y,_=pick(C,V,U,{"G":1});ok("finishes a tank item when the carry has no use for the belt",a=="Chain Vest" and "for Sett" in y)
+a,y,_=pick(C,V,U,{"G":1,"L":1});ok("not the half of what he can already build",a!="Sparring Gloves")
+a,y,_=pick(["Deathblade","Rabadon's Deathcap","Dragon's Claw"],V,U,{});ok("a finished item for the carry",a=="Deathblade" and "For Viego" in y)
+a,y,_=pick(["Striker's Flail","Warmog's Armor","Rabadon's Deathcap"],V,U,{},["GL"]);ok("not the one that lies on his bench",a!="Striker's Flail")
 a,y,v=pick(["Ionic Spark","Rabadon's Deathcap","Edge of Night"],V,U,{"B":1});ok("no Ionic Spark without a magic damage carry",a=="Edge of Night" and v["augments"][-1]["name"]=="Ionic Spark")
 a,y,_=pick(["Slayer Emblem","Rock Emblem","Jazz Emblem"],V,U,{});ok("the emblem of his comp",a=="Slayer Emblem")
 a,y,_=pick(["Hellfire Hatchet","Eternal Pact","Horizon Focus"],"Renegade Graves",{"Graves":(3,["BG"]),"Taric":(3,["NG"])},{});ok("the artifact pros put on Graves",a=="Hellfire Hatchet" and "Graves" in y)

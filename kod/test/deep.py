@@ -28,8 +28,8 @@ for k in range(2500):
     for x in s:
         assert "None" not in x["do"]+x["why"] and "  " not in x["why"],x
         if x["why"].startswith("A finished item for"):
-            assert g.stage[0]>=5,x;whole={i["name"] for i in st["items"].values()};assert set(x["do"].split("take ")[-1].replace("Take ","").split(" or "))<=whole,x
-        elif "Next round is carousel" in x["do"] or x["do"].startswith("Take "):
-            c=x["do"].split("take ")[-1].replace("Take ","");names_=[q["name"] for q in st["components"].values()];assert c in names_ and x["why"] and all(e in names_ for e in x["why"].split("If it's gone: ")[-1].split(" or ") if "gone: " in x["why"]),x
+            assert g.stage[0]>=5,x;whole={i["name"] for i in st["items"].values()};assert set(x["do"].split(": ",1)[-1].removeprefix("Take ").split(", else "))<=whole,x
+        elif x["do"].startswith(("Next carousel: ","Take ")):
+            c=x["do"].split(": ",1)[-1].removeprefix("Take ").split(", else ");names_=[q["name"] for k in ("components","items") for q in st[k].values()];assert all(e in names_ for e in c) and x["why"],x
     n[d[0].split(" ")[0] if d else "-"]+=1
 print(dict(n),"slowest %.0f ms"%(worst*1000));print("DEEP OK")
