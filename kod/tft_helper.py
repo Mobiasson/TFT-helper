@@ -30,7 +30,7 @@ import set19
 from coach import ROLL_LEVEL, coach
 import coach as coach_
 
-VERSION = "38b"
+VERSION = "38.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "riot_data.json")
 DDRAGON = "https://ddragon.leagueoflegends.com"
@@ -577,6 +577,27 @@ def second_ones(static, game, board, goal, hold):
         if rows:
             out[job] = max(rows, key=lambda b: (worth(b), b["id"]))["id"]
     game.second = out
+    return out
+
+
+FEW = 40               # pro games with him below which his items say little. Our own number
+
+
+def lookup(static):
+    """{champion: his best three items, what else is good on him, and where that comes from}, for the search.
+    The same builds the tips use. From few games there is no alternative to name, and a champion nobody has
+    enough games with says so instead of guessing."""
+    out, builds, table = {}, static["pros"]["builds"], static.get("mtft") or {}
+    for u in static["champions"]:
+        t = table.get(u) or {}
+        wide = u not in meta.PRO and bool(t.get("build"))      # MetaTFT's ranked games stand in for too few pro games
+        games = (static["pros"].get("worn", {}).get(u) or {}).get("", 0)
+        enough = wide or games >= FEW
+        bad = {k for k, _, gain in t.get("items", ()) if gain <= -.1}
+        often = [k for k, n in likes(static, u).items() if k not in bad and n >= .1]
+        best = list(dict.fromkeys([*(builds.get(u) or static["best"].get(u) or ()), *often]))[:3]
+        out[u] = {"best": best if enough else [], "games": games, "from": "mtft" if wide else "pros",
+                  "more": [k for k in often if k not in best][:5] if enough else []}
     return out
 
 
@@ -2203,6 +2224,8 @@ def make_handler(static, game, watcher, port):
                 self.send(page, "text/html")
             elif self.path == "/api/static":
                 self.send({k: v for k, v in static.items() if k not in ("pros", "without", "banned")})
+            elif self.path == "/api/bis":
+                self.send(lookup(static))
             elif self.path == "/api/state":
                 self.server.polled = self.server.opened = True
                 try:

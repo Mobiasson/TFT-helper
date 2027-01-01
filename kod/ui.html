@@ -79,8 +79,15 @@ input{width:100%;background:var(--tile);border:0;border-radius:8px;padding:9px 1
 @media(max-width:520px){#board>.row:first-child{font-size:12.5px;height:24px}#board .why{font-size:13px}#steps li,#steps li.urgent{height:84px}#steps .dim{max-height:55.5px}#steps li:first-child .do,#steps li.urgent .do{font-size:17px}}
 @media(max-width:410px){#items.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}.two .left{grid-column:1!important}.two .right{grid-column:2!important}.two .unit{grid-template-columns:30px repeat(3,24px)!important;gap:5px!important}.two .unit .slot img{width:24px!important;height:24px!important}.two .art{display:none!important}#goal .line{height:40px}}
 .bias{display:flex;align-items:center;gap:6px;height:30px;margin-top:8px}.bias img{width:26px;height:26px}.bias span{overflow:hidden;text-overflow:ellipsis}
+#find{width:112px;flex:none;padding:4px 10px;font-size:14px}#find::-webkit-search-cancel-button{display:none}[data-champ]{cursor:pointer}
+#look{position:fixed;z-index:3;overflow:auto;background:#1f2733;border:1px solid #46566b;border-radius:12px;padding:12px 14px;box-shadow:0 10px 28px #000a;scrollbar-width:thin}#look .top{display:flex;gap:11px;align-items:center}#look .top>img{width:44px;height:44px}#look .top b{font-size:18px}#look .top .dim{font-size:13px;line-height:1.3}#look .x{flex:none;padding:3px 11px;font-size:18px;line-height:24px}
+#look h4{margin:11px 0 6px;font-size:13.5px;font-weight:600;color:var(--dim)}#look .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#look .i{display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--tile);border-radius:9px;padding:9px 4px 7px;text-align:center;font-size:12.5px;line-height:1.2;min-width:0}#look .i>img{width:40px;height:40px}#look .n{min-height:2.4em;display:flex;align-items:center;overflow-wrap:anywhere}#look .i.ok{box-shadow:inset 0 0 0 2px var(--good)}
+#look .r{display:flex;gap:7px}#look .r img{width:24px;height:24px;border-radius:5px;opacity:.45}#look .r img.own{opacity:1;box-shadow:0 0 0 2px var(--good)}#look .s{font-size:12px;color:var(--dim);min-height:1.2em}#look .ok .s{color:var(--good);font-weight:600}#look .also .i>img{width:30px;height:30px}#look .also .r img{width:20px;height:20px}
+#look .same{display:flex;gap:6px;margin-top:10px}#look .same img{width:32px;height:32px;opacity:.7}#look .same img:hover{opacity:1}#look .same img.at{opacity:1;box-shadow:0 0 0 2px var(--gold)}
+#find::placeholder{color:var(--dim);opacity:1}@media(max-width:480px){#find{width:92px;padding:4px 8px}header{gap:7px;padding:2px 12px}#rec{font-size:12px!important}}
 </style></head><body>
-<header><span id="dot"></span><span id="status" role="status">Starting…</span><span id="rec" class="dim" hidden><i></i>Recording</span><button id="mine" hidden>This is my board</button></header>
+<header><span id="dot"></span><span id="status" role="status">Starting…</span><span id="rec" class="dim" hidden><i></i>Recording</span><button id="mine" hidden>This is my board</button><input id="find" type="search" placeholder="Best items" aria-label="Find the best items of a champion" title="Type a champion's name to see the best items" autocomplete="off" spellcheck="false"></header>
+<div id="look" role="dialog" aria-label="Best items" hidden></div>
 <main>
 <section id="pick" hidden></section>
 <div id="now" class="tab"><section id="play"></section><section id="board"></section><section id="items"></section><section id="goal"></section></div>
@@ -92,7 +99,7 @@ input{width:100%;background:var(--tile);border:0;border-radius:8px;padding:9px 1
 <script>
 const $=i=>document.getElementById(i);let D,V,last='',sigs={};const opened=new Set();
 function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.includes('-'))e.setAttribute(a,v);else e[a]=v}e.append(...k.filter(x=>x!=null));return e}
-const pic=o=>{const i=el('img',{alt:''});if(o.icon){i.onerror=()=>i.removeAttribute('src');i.src=o.icon}return i};
+const pic=o=>{const i=el('img',{alt:''});if(o.traits&&o.cost)i.dataset.champ=o.id;if(o.icon){i.onerror=()=>i.removeAttribute('src');i.src=o.icon}return i};
 const name=id=>D.champions[id].name,item=k=>D.items[k].name;
 const recipe=k=>[...k].map(c=>D.components[c].name).join(' + ');
 const main=(ts,n)=>{const a=ts.filter(t=>t.tier&&t.count>1);return(a.length?a:ts).slice(0,n).map(t=>t.count+' '+t.name).join(', ')};
@@ -120,7 +127,7 @@ const rival=(id,node)=>{const n=(V.rivals||{})[id];if(!n)return node;node.title+
 // Why he is in the comp: its carry, a tank, and the traits he shares with others in it
 const why=(c,id)=>{const me=D.champions[id],own=me.traits||[],got=own.map(t=>[t,c.units.filter(u=>(D.champions[u.id].traits||[]).includes(t)).length]).filter(([,n])=>n>1);
   const job=c.carry===id?'main carry':me.role==='tank'?'tank':'';return[job,...got.map(([t,n])=>n+' '+t)].filter(Boolean).map((x,i)=>(i?', ':': ')+x).join('')};
-const line=c=>el('div',{class:'line'},...c.units.map(x=>{const i=pic(D.champions[x.id]);i.className=x.owned?'own':'';i.alt=i.title=name(x.id)+why(c,x.id)+(x.owned?', you have it':D.champions[x.id].unlock?', has to be unlocked':', missing');return rival(x.id,i)}));
+const line=c=>el('div',{class:'line'},...c.units.map(x=>{const i=pic(D.champions[x.id]);i.className=x.owned?'own':'';i.alt=i.title=name(x.id)+why(c,x.id)+(x.owned?', you have it':D.champions[x.id].unlock?', has to be unlocked':', missing')+'. Click for best items';return rival(x.id,i)}));
 
 const lock=c=>{const on=V.locked===c.name;return el('button',{class:'lock'+(on?' on':''),'aria-pressed':String(on),'aria-label':(on?'Unlock ':'Lock in ')+c.name,onclick:()=>{$('seek').value='';act({do:'lock',name:c.name})}},on?'Unlock':V.locked?'Switch':'Lock in')};
 // Counted from real pro games. Too few games: say so instead of guessing
@@ -171,7 +178,7 @@ function drawBoard(){const r=V.ready,dark=r&&r.dark||0,show=!!r&&(r.team.length>
   $('board').replaceChildren(el('div',{class:'row'},el('h3',{class:'grow'},'Best board now'),same?el('span',{class:'good'},'You are playing it'):el('span',{},...say.flatMap((x,i)=>i?[', ',x]:[x]))),blind?el('div',{class:'now'}):row,el('div',{class:'foot'},el('div',{class:'why',title:why},why),sell.length?el('div',{class:'row sell'},el('span',{},'Sell'),...sell.slice(0,5).map(x=>{const i=pic(D.champions[x.id]);i.alt=i.title='Sell '+name(x.id);return i}),el('span',{class:'gold'},'+'+gold+' gold')):null))}
 // A click on a champion makes him my main carry or main tank, another one undoes it
 const mine=id=>Object.keys(V.main||{}).find(k=>V.main[k]===id);
-function pick(i,id){const k=mine(id);i.title=(i.title||i.alt)+(k?(i.title.includes('your main')?'. Click to undo':'. Your main '+k+', click to undo'):'. Click to make your main '+(((V.roles||{})[id]||D.champions[id].role)==='tank'?'tank':'carry'));i.alt=i.title;i.tabIndex=0;i.setAttribute('role','button');i.style.cursor='pointer';
+function pick(i,id){const k=mine(id);i.title=(i.title||i.alt)+(k?(i.title.includes('your main')?'. Click to undo':'. Your main '+k+', click to undo'):'. Click to make your main '+(((V.roles||{})[id]||D.champions[id].role)==='tank'?'tank':'carry'));i.alt=i.title;i.title+='. Right-click for best items';i.tabIndex=0;i.setAttribute('role','button');i.style.cursor='pointer';
   i.onclick=()=>act({do:'main',id});i.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();i.onclick()}};return i}
 const star=id=>mine(id)?el('i',{class:'star','aria-hidden':'true'},'\u2605'):null;
 // Everybody on my board with their best items. The comp's carry and tank (or the ones I clicked)
@@ -267,12 +274,46 @@ function drawThem(){const o=V.opponents.find(x=>x.name===V.owner);if(!o)return;c
 
 
 const status=c=>c.clash.length?el('span',{class:'bad'},'Also played by '+c.clash.join(', ')):V.scouted?el('span',{class:'good'},V.scouted<V.opponents.filter(o=>!o.dead).length?`Free so far, ${V.scouted} scouted`:'Nobody else plays it'):el('span',{class:'dim'},'Scout to see if it is free');
+// Best items of any champion: type a few letters, or click a portrait. It opens under the tips, so they stay in sight
+let bisOf={},bisKey='',look=null,lookAt=0;
+async function getBis(){const k=V.pros.games+' '+V.pros.date;if(k===bisKey)return;bisKey=k;try{const r=await fetch('/api/bis');if(!r.ok)throw 0;bisOf=await r.json();drawLook()}catch(e){bisKey=''}}
+function champs(q){const words=plain(q).split(' ').filter(Boolean);if(!words.length)return[];const goal=V?new Set(V.comps[0].units.map(u=>u.id)):new Set();
+  const at=c=>{const n=plain(c.name);return Math.max(...words.map(w=>n.startsWith(w)?0:(' '+n).includes(' '+w)?1:w.length>1&&n.replaceAll(' ','').includes(w)?2:9))};
+  return Object.values(D.champions).map(c=>[at(c),c]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||goal.has(b[1].id)-goal.has(a[1].id)||a[1].name.localeCompare(b[1].name)).slice(0,8).map(x=>x[1].id)}
+function shut(){look=null;$('find').value='';$('look').hidden=true}
+function show(id,found){if(look&&look.id===id&&!found)return shut();look={id,found:found||[]};lookAt=Date.now();if(!found)$('find').value='';drawLook();$('look').scrollTop=0}
+// Right under the box with the tips. In a low window it may cover that box's empty part, never a tip
+function setLook(){const p=$('look');if(p.hidden)return;const m=document.querySelector('main').getBoundingClientRect(),q=$('play').getBoundingClientRect(),l=$('steps')&&$('steps').lastElementChild,t=l?l.getBoundingClientRect().bottom:0,
+    y=Math.max(44,Math.min(q.height?q.bottom+8:44,Math.max(t+4,innerHeight-400),innerHeight-200));
+  Object.assign(p.style,{left:m.left+12+'px',width:m.width-24+'px',top:y+'px',maxHeight:innerHeight-y-8+'px'})}
+function drawLook(){const p=$('look');if(!look||!V)return;p.hidden=false;const x=el('button',{class:'x','aria-label':'Close',title:'Close (Esc)',onclick:shut},'\u00d7');
+  if(!look.id){p.replaceChildren(el('div',{class:'top'},el('div',{class:'grow dim'},'No champion like that'),x));return setLook()}
+  const id=look.id,c=D.champions[id],b=bisOf[id],worn=V.owner==='me'?(V.board.find(u=>u.id===id)||{items:[]}).items:[],plan=V.comps[0].builds[id]&&(V.full||{})[id],comp=b&&b.best.length&&plan&&plan.length===3?plan:null,best=b?comp||b.best:[],more=b?[...b.best,...b.more].filter(k=>!best.includes(k)).slice(0,3):[];
+  const box=k=>{const on=worn.includes(k),left={...V.components},got=[...k].map(a=>left[a]>0&&left[a]-->0),all=got.every(Boolean);
+    return el('div',{class:'i'+(on||all?' ok':''),title:item(k)+': '+recipe(k)},pic(D.items[k]),el('div',{class:'n'},item(k)),
+      el('div',{class:'r'},...[...k].map((a,i)=>{const m=pic(D.components[a]);m.className=got[i]?'own':'';m.alt=m.title=D.components[a].name+(got[i]?', you have it':'');return m})),el('div',{class:'s'},on?'Worn now':all?'You can build it':got.some(Boolean)?'You have half':''))};
+  const src=!b?'Loading…':b.from==='mtft'?'From ranked games on MetaTFT':'From '+b.games+' pro games';
+  p.replaceChildren(el('div',{class:'top'},pic(c),el('div',{class:'grow'},el('b',{},c.name),el('div',{class:'dim'},c.cost+' gold, '+c.traits.join(', ')+(c.unlock?'. Has to be unlocked':'')),el('div',{class:'dim'},src)),x),
+    ...(look.found.length>1?[el('div',{class:'same'},...look.found.map(u=>{const i=pic(D.champions[u]);i.alt=i.title=name(u);i.className=u===id?'at':'';i.onclick=()=>{look.id=u;lookAt=Date.now();drawLook()};return i}))]:[]),
+    b&&!best.length?el('div',{class:'dim',style:'margin-top:11px'},'Too few games with '+c.name+' to say which items are best.'):'',
+    ...(best.length?[el('h4',{},'Best items'+(comp?' in '+V.comps[0].name:'')),el('div',{class:'g3'},...best.map(box))]:[]),
+    ...(more.length?[el('h4',{},'Also good'),el('div',{class:'g3 also'},...more.map(box))]:[]));setLook()}
+$('find').oninput=()=>{const q=$('find').value,l=champs(q);if(!q.trim())return shut();show(l[0]||null,l)};
+$('find').onkeydown=e=>{if(e.key==='Enter')e.target.blur();if((e.key==='ArrowDown'||e.key==='ArrowUp')&&look&&look.found.length){e.preventDefault();const l=look.found,i=l.indexOf(look.id)+(e.key==='ArrowDown'?1:-1);look.id=l[(i+l.length)%l.length];drawLook()}};
+$('find').onfocus=e=>e.target.select();
+addEventListener('keydown',e=>{if(e.key==='Escape'&&look){shut();$('find').blur()}});
+const face=e=>{const i=e.target.closest&&e.target.closest('[data-champ]');return i&&!i.closest('#look')?i:null};
+addEventListener('click',e=>{const i=face(e);if(i&&!i.onclick&&!i.closest('button'))show(i.dataset.champ)});
+addEventListener('contextmenu',e=>{const i=face(e);if(i){e.preventDefault();show(i.dataset.champ)}});
+addEventListener('scroll',setLook,{passive:true});addEventListener('resize',setLook);
+setInterval(()=>{if(look&&Date.now()-Math.max(lookAt,touched)>120000)shut()},2000);   // forgotten: the best board comes back
+
 function draw(){
   const mine=V.owner==='me';
   const full=!!(V.rec&&V.rec.on&&V.rec.full)&&!V.unsure;$('status').className=full?'warn':'';$('dot').className=V.reading?'on':'';$('status').textContent=full?"Disk nearly full, matches aren't being recorded. Free up 3 GB":V.reading?(V.unsure?'Finding out whose board this is':mine?'Watching your board':'Scouting'):V.rec&&V.rec.saved?'Match saved. '+V.status:V.status;
   if(V.rec){$('rec').hidden=!V.rec.now;$('rec').textContent='Recording match '+(V.rec.matches+1)}
   $('lost').hidden=!!V.reading;go();   // the two ways out, only while the game can't be found or read
-  if(V.pros.wanted)fetchPros();
+  if(V.pros.wanted)fetchPros();getBis();
   const sig=(id,...v)=>{const k=JSON.stringify(v);if(sigs[id]===k)return false;sigs[id]=k;return true};
   const key=JSON.stringify([V.choice,V.rows,V.collab,V.artifacts,V.rivals,V.took,V.locked,V.better,V.early,V.ready,V.before,V.board,V.units,V.second,V.opponents,V.comps,V.augments,V.components,V.plan,V.planned,V.wants,V.windows,V.crowded,V.held,V.scout,V.play,V.scouted,V.owner,V.myTraits.length,V.main]);
   if(key===last)return;last=key;
@@ -284,6 +325,7 @@ function draw(){
   if(!wait('list')&&($('hits').hidden||!wait('hits'))&&sig('list',V.locked,V.better,V.early,V.comps,V.collab))drawList();
   if(sig('room',V.opponents,V.crowded,V.rivals,V.held,V.scout,V.comps,V.scouted))drawRoom();
   if(sig('them',V.owner,V.opponents,V.comps))drawThem();
+  if(look&&sig('look',V.components,V.board,V.full,V.owner,V.comps[0].name))drawLook();else setLook();
 }
 $('mine').onclick=()=>act({do:'mine'});$('reset').onclick=()=>act({do:'reset'});$('rewin').onclick=()=>{opened.add('wins');sigs.pick='';act({do:'windows'});scrollTo(0,0)};
 // Only when the helper itself was turned away: read the same public pages from here, one a second
