@@ -30,7 +30,7 @@ import set19
 from coach import ROLL_LEVEL, coach
 import coach as coach_
 
-VERSION = "38"
+VERSION = "38b"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "riot_data.json")
 DDRAGON = "https://ddragon.leagueoflegends.com"
@@ -487,6 +487,19 @@ def pan_tip(static, board, goal, spare):
     return [best[1]] if best else []
 
 
+def wanted_now(static, board, builds, comps):
+    """The items my carry and main tank can get from the loose components today: those are no spare parts."""
+    left, out = Counter(comps), []
+    for b in sorted(board, key=lambda b: (not b["carry"], not b["tank"])):
+        if (b["carry"] or b["tank"]) and "LL" not in b["items"]:
+            often = [k for k, x in likes(static, b["id"], b["role"]).items() if x >= OFTEN]
+            for k in dict.fromkeys([*(builds.get(b["id"]) or ()), *often]):
+                if len(b["items"]) + sum(u == b["id"] for u, _ in out) < 3 and k not in b["items"] and k not in static.get("banned", ()) and not Counter(k) - left:
+                    left -= Counter(k)
+                    out.append((b["id"], k))
+    return [k for _, k in out]
+
+
 def tool_tips(static, lying, board, goal, spare, idle):
     """[(what to do, why)] for the Reforger and duplicators on my item bench. A duplicator is
     for the copy that makes a star, on somebody who stays. idle: nothing can be built."""
@@ -844,7 +857,7 @@ def rank_comps(static, owned, opponents, stage=2, bench=(), traits=None, items=(
         if stage >= 4 and len(have) < 2:
             score -= 2                           # too late to start from nothing
         if stage >= 3 and m["carry"] not in owned and static["plans"][m["name"]]["style"].startswith("reroll"):
-            score -= 1.5                         # needs nine copies of a champion I don't have one of
+            score -= 1.5 * (stage - 2)           # needs nine copies of a champion I don't have one of, later every stage
         # One rival is normal and rarely worth leaving a comp for. From two on
         # the copies run out, most of all for comps that need 3-stars.
         clash, same, met, theirs = [], 0, Counter(), set()     # met, theirs: why they are in my way
@@ -884,7 +897,7 @@ def looks_like(static, units):
     return best["name"] if shared >= 3 and shared * 2 >= len(units) else ""
 
 
-def still_needs(static, goal, board, builds, hold, loose=()):
+def still_needs(static, goal, board, builds, hold, loose=(), here_only=False):
     """What my item holders still need, most urgent first: [(worth, item, champion, is he on my
     board)]. The first carry comes first, then the first tank, then the rest of the comp, whom I
     may not have yet. loose: finished items that wait on my item bench. The worths are our own."""
@@ -893,7 +906,8 @@ def still_needs(static, goal, board, builds, hold, loose=()):
     lead = lambda u: 1.0 if on[u]["carry"] else .9 if on[u]["tank"] else .7
     who = [(lead(u), u, True) for u in on if u in builds and (u in plan or u in hold or on[u]["carry"] or on[u]["tank"])]
     # Somebody for whom a stand-in already holds the items needs nothing twice
-    who += [(.75 if u == goal["carry"] else .5, u, False) for u in goal["builds"] if u not in on and u not in hold.values()]
+    if not here_only:                            # late, or in a comp nobody chose, nobody is planned for who isn't here
+        who += [(.75 if u == goal["carry"] else .5, u, False) for u in goal["builds"] if u not in on and u not in hold.values()]
     for w, u, here in sorted(who, key=lambda x: -x[0]):
         worn = on[u]["items"] if here else []
         if "LL" in worn:                         # Thief's Gloves take all three places
@@ -907,13 +921,13 @@ def still_needs(static, goal, board, builds, hold, loose=()):
     return sorted(out, key=lambda x: -x[0])
 
 
-def rate_items(static, offered, goal, board, builds, hold, hand, loose=(), others=(), fights=None):
+def rate_items(static, offered, goal, board, builds, hold, hand, loose=(), others=(), fights=None, here_only=False):
     """What an anvil offers (components, finished items, artifacts, radiants, emblems), best
     first: what finishes an item that somebody in my comp still needs, with who will wear it.
     hand: my loose components. others: further comps I could still go for. fights: who stands on
     my board, or None when I can't tell."""
     ch, name_of = static["champions"], lambda k: static["items"][k]["name"]
-    needs, banned = still_needs(static, goal, board, builds, hold, loose), static.get("banned", ())
+    needs, banned = still_needs(static, goal, board, builds, hold, loose, here_only), static.get("banned", ())
     plan = Counter(t for u in goal["units"] for t in ch[u["id"]]["traits"])
     by_name = {i["name"]: k for k, i in static["items"].items()}
     parts = {c["name"]: k for k, c in static["components"].items()}
@@ -1301,23 +1315,51 @@ def way_comp(d, listed, owned):
     return {**listed[d["comp"]], "units": units, "have": sum(u["owned"] and not u["standin"] for u in units), "fit": d["score"]}
 
 
+LOW_STOOD = 3         # seconds the gold has to stay down before a roll is over
 GOLD_STOOD = 5        # seconds a "don't roll" has to stand before the round keeps it
 
 
-def hold_gold(game, steps, key, stars, gold, now):
+def hold_gold(game, steps, key, stars, gold, now, health=None, xp=None):
     """One roll or save decision a round: a roll once begun keeps its number and ends
     in "Stop rolling", and "don't roll" doesn't turn into a roll as cards come and go.
     A new star ends a roll that has nothing left to do. A level or a threat to his life is
-    news enough to decide again."""
+    news enough to decide again. "Level to" stays too, for as long as the gold is there."""
+    old = game.gold_tip
+    fresh = old is None or old["key"] != key or set(stars) - set(old["stars"]) or health != old.get("health")
+    lev = next((i for i, s in enumerate(steps) if s["do"].startswith("Level to")), None)
+    if lev is not None and key[0] is not None:
+        if fresh or old["stop"] is None or old["done"]:
+            game.gold_tip = {"key": key, "stop": None, "step": steps[lev], "since": now, "stars": stars, "done": False, "health": health, "level": True}
+        elif gold is not None and gold >= old["stop"] + 2:       # a roll has begun and nothing is new: it is finished first
+            steps[lev] = old["step"]
+        return
     at = next((i for i, s in enumerate(steps) if s["do"].startswith(("Roll ", "Save", "Stay at", "Stop rolling", "Buy XP down"))
                and "next round" not in s["do"]), None)
     if at is None or key[0] is None or gold is None or any(s["do"].startswith("Level to") for s in steps):
         return
+    if old and old.get("level"):
+        cost = -(-(xp[1] - xp[0]) // 4) * 4 if xp else 99
+        if not fresh and gold >= cost:           # a buy or a face unread for a moment: no reason to change the plan
+            steps[at] = {**old["step"], "why": re.sub(r"(you (?:still )?keep) \d+", rf"\1 {gold - cost}", old["step"]["why"])}
+            old["low"] = None
+            return
+        if not fresh:                            # too little gold: bought, or misread for a look
+            old["low"] = old.get("low") or now
+            if now - old["low"] < LOW_STOOD:
+                return
+        game.gold_tip = old = None
+    if old and old.get("low") and gold >= (old["stop"] or 0) + 2:
+        old["done"] = old["done"] or now - old["low"] >= LOW_STOOD
+        old["low"] = None
     step, m = steps[at], re.match(r"Roll (?:down to (\d+)|all)", steps[at]["do"])
     stop = int(m[1] or 0) if m else None
     old = game.gold_tip
+    # The gold of the round came in: now there is some above the number to stay at
+    at_ = re.match(r"(?:Save to|Stay at) (\d+) gold", old["step"]["do"]) if old and old["stop"] is None else None
+    if at_ and stop is not None and stop >= int(at_[1]) and gold >= stop + 2:
+        old = None
     if old is None or old["key"] != key or stop == 0 or old["stop"] is None and stop is not None and now - old["since"] < GOLD_STOOD:
-        game.gold_tip = {"key": key, "stop": stop, "step": step, "since": now, "stars": stars, "done": False}
+        game.gold_tip = {"key": key, "stop": stop, "step": step, "since": now, "stars": stars, "done": False, "health": health}
     elif old["stop"] is None:
         if stop is None:
             saved, now_ = (re.match(r"Save to (\d+) gold$", s["do"]) for s in (old["step"], step))
@@ -1328,7 +1370,9 @@ def hold_gold(game, steps, key, stars, gold, now):
         else:
             steps[at] = old["step"]
     elif old["done"] or gold < old["stop"] + 2 or stop is None and stars != old["stars"]:
-        old["done"] = True
+        # Gold read wrong for a look ends no roll: so little has to stand for a moment
+        old["low"] = old.get("low") or now
+        old["done"] = old["done"] or gold >= old["stop"] + 2
         steps[at] = {"do": "Stop rolling", "why": f"That was the roll for this round: keep your {gold} gold"}
     elif stop == old["stop"]:
         old["step"] = step
@@ -1612,6 +1656,8 @@ def view(static, game, watcher):
         game.tank_now = next((b["id"] for b in board if b["tank"]), None)
     # Little health left or late in the game: whoever hasn't come by now is not planned for
     ending = bool(now_at[1]) and now_at[1] >= (4, 1) and ((now_at[5] or 100) <= LAST or now_at[1] >= (5, 5))
+    # Nor is anybody I don't have, from stage 3 on, in a comp I haven't chosen
+    unlikely = ending or not chosen and bool(now_at[1]) and now_at[1] >= (3, 1)
     here = {b["id"] for b in board}
     if decided or comps_open[0]["have"] >= 3:    # build only for this comp's item holders
         builds = dict(comps_open[0]["builds"])
@@ -1795,7 +1841,7 @@ def view(static, game, watcher):
     # What the tip builds "for" somebody shows in their row too: the row and the tip are one plan
     result["planned"] = {u: [p["item"] for p in result["plan"] if p.get("for") == u] for u in {p.get("for") for p in result["plan"]} if u}
     tools = tool_tips(static, game.bench_try or (), board, comps_open[0] if aim else None,
-                      beyond(comps, waits), not result["plan"] and now - game.__dict__.get("lying_at", 0) > 5 and not (now_at[1] and now_at[1][1] == 7))
+                      beyond(comps, [*waits, *wanted_now(static, board, builds, comps)]), not result["plan"] and now - game.__dict__.get("lying_at", 0) > 5 and not (now_at[1] and now_at[1][1] == 7))
     result["rows"] = item_rows(static, board, comps_open[0] if aim and not ending else None, second, hold, result["stores"], fights, picks)
     steady_picks(game, board, result["units"])
     # The row of items and the tip are one plan: what the tip builds takes a place in the row
@@ -1819,7 +1865,7 @@ def view(static, game, watcher):
         game.augment_told = augments[0]["name"]
     else:
         augments = rate_items(static, offered, comps_open[0], board, builds, hold, comps, waiting,
-                              () if chosen else comps_open[1:3], fights) if offered else []
+                              () if chosen else comps_open[1:3], fights, unlikely) if offered else []
     # Who could use an artifact best, to show next to the normal items
     rank = {"S": 0, "A": 1, "B": 2, "C": 3}
     artifacts = {u: [x["name"] for x in sorted(static["specials"].values(), key=lambda x: rank[x["tier"]])
@@ -1969,14 +2015,14 @@ def view(static, game, watcher):
     # What to take from the carousel, by the same rules as for an anvil, and what if it's gone
     parts_liked = [{"component": parts_[r["name"]], "name": r["name"], "why": r["why"], "score": r["score"]}
              for parts_ in [{c["name"]: k for k, c in static["components"].items()}]
-             for r in rate_items(static, list(parts_), comps_open[0], board, builds, hold, comps, waiting, () if chosen else comps_open[1:3], fights) if r["score"] > 1]
+             for r in rate_items(static, list(parts_), comps_open[0], board, builds, hold, comps, waiting, () if chosen else comps_open[1:3], fights, unlikely) if r["score"] > 1]
     # On the carousel itself only what is still there counts
     live, gone = game.carousel(), None
     if live:
         codes = {c["name"]: k for k, c in static["components"].items()}
         there = [n for n, k in codes.items() if "c" + k in live[0]]
         rated = [{"component": codes[r["name"]], "name": r["name"], "why": r["why"], "score": r["score"]}
-                 for r in (rate_items(static, there, comps_open[0], board, builds, hold, comps, waiting, () if chosen else comps_open[1:3], fights) if there else [])
+                 for r in (rate_items(static, there, comps_open[0], board, builds, hold, comps, waiting, () if chosen else comps_open[1:3], fights, unlikely) if there else [])
                  if r["score"] > 0]
         if rated:
             first_ = parts_liked[0] if parts_liked else None
@@ -2027,9 +2073,9 @@ def view(static, game, watcher):
                  take=took_,
                  craft=(),                    # no tips on what to build on whom: the list shows each one's best
                  tools=tools, move=None, halves=(),
-                 scout=scout, held=held, other=other, streak=streak, loose=loose, rivals=rivals, taken={**rules, "room": room} if rules else None, rolling=game.roll_told == (now_at[1], level))
+                 scout=scout, held=held, other=other, streak=streak, loose=loose, rivals=rivals, taken={**rules, "room": room} if rules else None, rolling=game.roll_told == (now_at[1], level), locked=bool(chosen))
     stars = tuple(sorted((u, lineup.stars(n)) for u, n in owned.items() if n >= 3))
-    hold_gold(game, play["steps"], (now_at[1], level), stars, now_at[4], now)
+    hold_gold(game, play["steps"], (now_at[1], level, game.locked), stars, now_at[4], now, now_at[5], now_at[3])
     if any(s["do"].startswith("Roll") and "next round" not in s["do"] for s in play["steps"]):
         game.roll_told = now_at[1], level           # a roll once begun isn't called off halfway
     # Who should have the Bias, all the time Heartsteel is played, seen or not

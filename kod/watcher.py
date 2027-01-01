@@ -47,10 +47,14 @@ BOARD = (0.17, 0.0, 0.80, 0.80)
 PLAYERS = (0.80, 0.12, 1.0, 0.82)
 ARROW = (0.93, 0.17, 0.958, 0.21)      # health of the player whose damage numbers are open
 SHOP_SLOTS = 5
+BENCH_HID = 60    # seconds a fight may hide my bench before whoever sat there is taken as sold
+HELD = 20         # seconds I look for somebody who was on my board before he counts as sold without gold for him
 FORGET = 240       # after this long off the board it was probably sold
 GRACE = 8          # seconds a champion stays listed after it seems to leave the board
 ICON = 60                  # and one icon of a row, when it is neither on the item bench nor on somebody else
 FEWER, NONE = 20, 90  # seconds that items on my champions must be out of sight before they count as gone
+LIST_HID = 20              # seconds a tooltip may cover my trait list before I believe what is left of it
+COPY_HID = 12              # seconds copies may be out of sight without my gold going up before I count fewer
 GOLDEN = 3                 # seconds somebody has to show 3 stars before I believe it against my own count
 MOST_LOST = 30             # health a round can cost at most, with room to spare. Our own number
 CLEAR = .72                # how alike a champion has to look whom my shop never had. From eight matches
@@ -715,6 +719,12 @@ class Game:
             self.exact = set()       # those of them that nobody unnamed can be another copy of
             self.unseen = set()      # should be mine, but nobody in the picture is him for sure
             self.face_gone = {}      # champion -> since when he is nowhere
+            self.paid_for = {}       # champion on my bench -> when my gold rose by exactly what all of him is worth
+            self.benched, self.bench_at = set(), 0.0     # who sat on my bench when I last saw it, and when
+            self.grown = None        # since when a 3-star stands there that nobody I count explains
+            self.seen_at = {}        # champion -> when his face was last seen, and how many I could name then
+            self.rose = 0.0          # when my gold last went up within a round, as a sale makes it
+            self.held_for = {}       # champion out of sight but not sold -> (seconds I looked for him, last look)
             self.where, self.where_at = {}, 0.0      # champion on my board -> (x, y, stars) of his bar
             self.new = []            # (champion, when) came to the bench, its bar not yet known
             self.spot = {}           # champion -> (place on the bench, height of its bar there)
@@ -777,6 +787,8 @@ class Game:
             self.gold_at = None
             self.gold = self.gold_try = self.xp = self.xp_try = None
             self.health = self.health_try = None
+            self.full_at, self.lower = {}, {}    # when all copies I count were last in sight, and since when they aren't
+            self.list_hid = None                 # since when something covers my trait list
             self.golden = {}                     # who shows 3 stars although I count fewer copies, and since when
             self.gold_row = {}                   # who wears his items under the 3-star mark, and since when
             self.health_n = self.health_at = 0       # health_at: the round I last read it in
@@ -843,8 +855,10 @@ class Game:
                 rec.update(round=self.stage, n=Counter(), stars={})
             for champ, stars in dict(sorted(found, key=lambda f: f[1])).items():
                 rec["n"][champ] += 1
-                rec["stars"][champ] = max(stars, rec["stars"].get(champ, 0))
-            sure = {c: rec["stars"][c] for c, n in rec["n"].items() if n >= enemies.LOOKS}
+                rec["stars"].setdefault(champ, Counter())[stars] += 1
+            # Stars count once enough pictures show them: one misread mark made a 1-star nine copies
+            enough = lambda c, s: sum(n for x, n in rec["stars"][c].items() if x >= s) >= enemies.LOOKS + (s == 3)
+            sure = {c: max(s for s in (1, 2, 3) if s == 1 or enough(c, s)) for c, n in rec["n"].items() if n >= enemies.LOOKS}
             if sure:
                 rec["units"] = sure
 
@@ -1108,7 +1122,21 @@ class Game:
         else:
             self.plain_at = None
 
+    def _covered_list(self, traits, now):
+        """A tooltip over my trait list leaves a few rows of it. Nobody left my board, and still
+        half of who was just seen there would have traits that are gone."""
+        old, shared = self.my_traits, self.static.get("sharedTraits", ())
+        on = set(self.where) if now - self.where_at < LIST_HID else set()
+        lost = {k for k in on if any(t in old and t not in traits for t in self.static["champions"][k]["traits"] if t not in shared)}
+        if len(set(traits) - set(old)) > 1 or len(traits) >= len(old) or len(lost) < 2 or 2 * len(lost) < len(on):
+            self.list_hid = None
+            return False
+        self.list_hid = self.list_hid or now
+        return now - self.list_hid < LIST_HID
+
     def _store(self, traits, now):
+        if self.owner == "me" and self._covered_list(traits, now):
+            return
         self.shown, self.stored = dict(traits), self.owner
         if self.owner == "me":
             if (traits != self.my_traits or (self.level, self.more) != (self.solved_level, self.solved_more)
@@ -1137,6 +1165,7 @@ class Game:
 
     def see_stage(self, stage, level, xp=None, gold=None):
         """All need two equal readings: one misread must not end the game."""
+        level = level if level and level <= 10 else None        # "Lvl. 7" can run into the XP beside it
         with self.lock:
             if stage and stage == self.stage_try:
                 if stage[0] == 1 and self.stage and self.stage[0] >= 2:
@@ -1156,6 +1185,7 @@ class Game:
                 if gold != self.gold:
                     self.settled = False
                 if self.gold is not None and gold > self.gold and self.stage == self.gold_at:
+                    self.rose = time.time()
                     self.sold(gold - self.gold)
                 self.gold, self.gold_at = gold, self.stage
                 self.golds = [x for x in self.golds if time.time() - x[0] < 10][-60:] + [(time.time(), self.stage, gold, self.xp_paid)]
@@ -1175,6 +1205,14 @@ class Game:
     def sold(self, gain):
         """More gold in the middle of a round: a champion on the bench that is
         worth exactly this was perhaps sold, so don't count on it."""
+        worth = {}
+        for k in self.benched & set(self.units) - self.there:
+            c, n = self.static["champions"][k]["cost"], self.units[k]["count"]
+            worth[k] = c * n - (c > 1) * sum(n // 3 ** i % 3 for i in (1, 2))
+        # all of him, or the only two who make it together. If the next look doesn't show them they are sold
+        ways = [(k,) for k in worth if worth[k] == gain] or [w for w in combinations(worth, 2) if sum(worth[k] for k in w) == gain]
+        for w in ways if len(ways) == 1 or ways and len(ways[0]) == 1 else ():
+            self.paid_for.update(dict.fromkeys(w, time.time()))
         for k, u in self.units.items():
             # Whom I know by his face I see leave: gold from an orb or a won fight is no sale of his
             if self.misses[k] >= 4 and not u["manual"] and not (self.faced is not None and k in self.sees):
@@ -1287,6 +1325,36 @@ class Game:
         n.update(self.emblems)
         return {t: c - n[t] for t, c in self.my_traits.items() if t not in shared and isinstance(c, int) and c > n[t]}
 
+    def _copies_hid(self, k, now):
+        """Fewer copies of him in sight, and my gold didn't go up since they all were: something is
+        in front of them. Not for long, since gold can be spent in the same moment."""
+        then = self.full_at.setdefault(k, now)
+        return self.rose < then - 3 and now - self.lower.setdefault(k, now) < COPY_HID
+
+    def _behind(self, k, lack, named, now):
+        """Nowhere to be seen, and still mine: a tooltip or a fight hides him. Nobody is sold
+        without my gold going up, and who was on my board is still counted in my trait list.
+        named: how many I can name now. As many as with him: then he was a misread somebody else."""
+        seen, then = self.seen_at.get(k, (None, 0))
+        if seen is None or self.rose > seen - .5 or named >= then:
+            return False
+        was = k in (self.team or self.before or ())
+        if was and (self.has_place(now) or self._shows(k) and not any(t in lack for t in self._shows(k))):
+            return False
+        spent, last = self.held_for.get(k, (0.0, now))
+        spent += min(now - last, 2)              # a fight in between is no time I looked for him
+        self.held_for[k] = spent, now
+        return spent < (HELD if was else HELD / 2)
+
+    def _hidden(self, own, lack, free):
+        """Who of these stands behind something, when up to three of them together
+        make up exactly the traits nobody in sight accounts for. Empty: can't tell."""
+        for n in range(1, min(3, free) + 1):
+            ways = [c for c in combinations(own, n) if sum((Counter(self._shows(k)) for k in c), Counter()) == Counter(lack)]
+            if ways:
+                return set(ways[0]) if len(ways) == 1 else set()
+        return set()
+
     def stale(self, now):
         """A fight, or something in front of the board: I haven't seen my champions
         for a while, so nothing is said about moving or selling them."""
@@ -1310,6 +1378,10 @@ class Game:
         no = {k for k in self.denied if now - self.denied[k] >= 2}
         return [{**b, "name": None, "isnt": b["isnt"] | {b["name"]}} if b["name"] in no and b["seat"] is None else b for b in bars]
 
+    def _paid_out(self, k, now):
+        """My gold rose by exactly his price since I last saw him."""
+        return self.paid_for.get(k, 0) >= self.seen_at.get(k, (now, 0))[0]
+
     def _odd(self, bars, now):
         """A name can be misread, and that shows: somebody appears whom I never bought,
         or one more of B while an A is gone. Such a name counts as unread until it
@@ -1320,7 +1392,8 @@ class Game:
                 n[b["name"]] += 3 ** (b["stars"] - 1)
         fresh = lambda k: self.got.get(k, 0) >= now - 2.5
         # also when only one of several copies is gone: the second one may sit on the bench
-        gone = {k for k, u in self.units.items() if n.get(k, 0) < u["count"] and not u["manual"] and not fresh(k)}
+        gone = {k for k, u in self.units.items() if n.get(k, 0) < u["count"] and not u["manual"] and not fresh(k)
+                and not (not n.get(k) and self._paid_out(k, now))}
         odd = {k for k, c in n.items() if k not in self.units
                or gone and c > self.units[k]["count"] and not self.units[k]["manual"] and not fresh(k)}
         # A face that clearly shows somebody I own is no misreading, whoever else is out of sight
@@ -1336,7 +1409,8 @@ class Game:
         wait = never | {k for k in odd if now - self.odd[k] < (SOON if self._offered(k, now, near(k)) and far(k) <= CLEAR else ODD)}
         if not wait:
             return bars
-        self.face_gone.clear()                   # nobody is missing for sure meanwhile
+        # Nobody is missing for sure meanwhile, but whom I got the gold for
+        self.face_gone = {k: t for k, t in self.face_gone.items() if self._paid_out(k, now)}
         return [{**b, "name": None, "isnt": set()} if b["name"] in wait else b for b in bars]
 
     def _offered(self, k, now, near):
@@ -1425,6 +1499,7 @@ class Game:
             less = {b["name"] for b in bars if b["name"] and b["stars"] < 3 and b["seat"] is None}
             self.golden = {k: self.golden.get(k, now) for k in {*gold, *self.golden} - less if k in self.units}
             real = {k for k in gold if now - self.golden.get(k, now) > GOLDEN}
+            unsure = gold - real                 # not believed yet, but no reason to count fewer either
             bars = [{**b, "stars": stars(known(b["name"]))} if b["name"] and b["stars"] == 3 and known(b["name"]) < 9 and b["name"] not in real else b for b in bars]
             bars = self._denied(self._odd(bars, now), now)
             self.nameless = sum(not b["name"] for b in bars if b["seat"] is not None)
@@ -1438,15 +1513,24 @@ class Game:
             # that I don't see: with one way to match them by their stars, that is them
             # A 3-star looks nothing like the face I learned, but its mark can't be mistaken and
             # nobody benches one: as many such bars as 3-stars I haven't named, and they are these
-            gold = [i for i, b in enumerate(bars) if not b["name"] and b["stars"] == 3 and b["seat"] is None]
-            done = [k for k, u in self.units.items() if stars(u["count"]) == 3 and k not in sees]
+            # One bar more than my level has places: an augment's creature, which is nobody of mine
+            gold = [i for i, b in enumerate(bars) if not b["name"] and b["stars"] == 3 and b["seat"] is None] if len(board) <= self.room else []
+            done = [k for k, u in self.units.items() if stars(u["count"]) == 3 and sees.get(k, 0) < 9 and k not in {b["name"] for b in board}]
+            # Bought while I looked away: one such bar, and only one 2-star of mine nowhere to be seen
+            if len(gold) == 1 and not done:
+                self.grown = self.grown or now
+                two = [k for k, u in self.units.items() if stars(u["count"]) == 2 and k not in sees]
+                done = two if len(two) == 1 and now - self.grown > GOLDEN else done
+            else:
+                self.grown = None
             if gold and len(gold) == len(done):
                 bars = list(bars)
                 for i, k in zip(gold, done):
                     sees[k] += 9
                     bars[i] = {**bars[i], "name": k if len(gold) == 1 else "?", "is": k}
                 board, blank = [b for b in bars if b["seat"] is None], [b for b in bars if not b["name"]]
-            left = (self.team or set()) - set(sees)
+            # Seen on the bench only: another copy of him can still be the one I can't name on the board
+            left = (self.team or set()) - {b.get("is") or b["name"] for b in board}
             open_ = [i for i, b in enumerate(bars) if not b["name"] and b["seat"] is None]
             if len(open_) == len(left) and 0 < len(left) < 4 and len(board) == len(self.team):
                 ways = [w for w in permutations(sorted(left)) if all(k in self.units and k not in bars[i]["isnt"] for i, k in zip(open_, w))]
@@ -1471,10 +1555,13 @@ class Game:
             # somebody stands behind a name plate. Then there is no free spot
             on = {b.get("is") or b["name"] for b in board}
             self.there = on - {None, "?"}
-            hidden, lack = None, {} if None in on or len(board) >= self.room else self._lack(on)
+            open_traits = self._lack(on - {None, "?"})
+            hidden, lack = set(), {} if None in on or len(board) >= self.room else open_traits
             if lack:
                 own = [k for k in self.units if k not in on and self._shows(k) == lack]
-                hidden = own[0] if len(own) == 1 else None
+                hidden = set(own) if len(own) == 1 else set() if own else self._hidden(
+                    [k for k in self.units if k not in sees and self._shows(k)], lack, self.room - len(board))
+                own = own or hidden
                 lack = lack if own else {}       # an emblem, or somebody who counts double
                 if lack:
                     blank = blank + [{"isnt": set(self.static["champions"]) - set(own)}]
@@ -1486,7 +1573,14 @@ class Game:
             self.exact = {k for k in sees if not could(k)}
             far = {k: min((b.get("far", 0) for b in bars if b["name"] == k), default=9) for k in sees}
             self.dim = {k for k in self.dim if k in self.units and far.get(k, 9) > CLEAR}
+            named = sum(bool(b["name"]) for b in bars)
+            # A fight hides my whole bench. Without gold for them, its champions are still there
+            if bench:
+                self.benched, self.bench_at = {b["name"] for b in bench if b["name"]}, now
+            there = self.benched if not bench and self.rose < self.bench_at and now - self.bench_at < BENCH_HID else set()
             for k, n in sees.items():
+                self.seen_at[k] = now, named
+                self.held_for.pop(k, None)
                 u = self.units.get(k)
                 if u is None:
                     if k in self.removed:
@@ -1496,7 +1590,14 @@ class Game:
                     u = self.units[k] = {"count": n, "items": [], "carry": None, "role": None, "manual": False}
                     self.misses[k] = 0
                 elif not u["manual"] and self.got.get(k, 0) < now - 2.5 and (k in self.exact or n > u["count"]):
-                    u["count"] = n
+                    # or he stands on my board with a bar I can't name just now
+                    dim_ = k in (self.team or self.before or ()) and k not in on and any(not b["name"] and b["stars"] == stars(u["count"]) for b in board)
+                    if n >= u["count"]:
+                        self.full_at[k] = now
+                        self.lower.pop(k, None)
+                        u["count"] = n
+                    elif k not in there and not dim_ and k not in unsure and not self._copies_hid(k, now):
+                        u["count"] = n
                 u["auto"] = False
                 self.ever.add(k)
                 self.doubt.discard(k)
@@ -1504,12 +1605,22 @@ class Game:
                 for old in (self.absent, self.thin, self.sale, self.away, self.face_gone):
                     old.pop(k, None)
             # Nowhere to be seen for a few seconds: sold, unless somebody I can't name may be him
-            self.unseen = set()
+            self.unseen, behind = set(), set()
             for k in [k for k, u in self.units.items() if k not in sees and not u["manual"] and self.got.get(k, 0) < now - 2.5]:
-                if could(k):
+                # He has only 2-stars, or only the 3-star: a bar with one star isn't his
+                paid = self._paid_out(k, now)
+                whole = self.units[k]["count"] >= 3 and self.units[k]["count"] % 3 == 0
+                maybe = any(k not in b["isnt"] and not (whole and b.get("stars") == 1) for b in blank)
+                # Hardly anybody has a name: they are just walking back from a fight, say
+                if (maybe or named * 2 < len(bars)) and not paid or k in there or self._behind(k, open_traits, named, now):
                     self.unseen.add(k)
                     self.face_gone.pop(k, None)
-                elif now - self.face_gone.setdefault(k, now) > 3:
+                    if not maybe and k not in there:
+                        behind.add(k)
+                    if not maybe and k not in there and k in (self.team or ()) and len(board) + len(hidden - {k}) < self.room:
+                        hidden.add(k)
+                # A bar with his stars that has no name is looked at for longer, though it looks like somebody else
+                elif now - self.face_gone.setdefault(k, now) > (10 if not paid and any(b.get("stars") == stars(self.units[k]["count"]) for b in blank) else 3):
                     del self.units[k], self.face_gone[k]
                     self.ever.discard(k)
                     self.perhaps.discard(k)
@@ -1522,14 +1633,14 @@ class Game:
             self.where = {b["name"]: (b["x"], b["y"], b["stars"]) for b in board
                           if b["name"] not in (None, "?") and sum(c["name"] == b["name"] for c in board) == 1}
             self.where_at = now
-            if lack and hidden is None:
+            if lack and not hidden:
                 self.team = self.face_team = None
             elif board and None not in on:
-                self.face_team = on | ({hidden} if hidden else set()), (self.my_traits, self.level)
-                self.field_n[frozenset(self.face_team[0]), self.level] = len(board) + bool(hidden)
-                self.unseen.discard(hidden)
+                self.face_team = on | hidden, (self.my_traits, self.level)
+                self.field_n[frozenset(self.face_team[0]), self.level] = len(board) + len(hidden)
+                self.unseen -= hidden
                 self._stand(self.face_team[0])
-            elif self.team and (not set(self.where) <= self.team or any(k not in sees and not could(k) for k in self.team)):
+            elif self.team and (not set(self.where) <= self.team or any(k not in sees and not could(k) and k not in behind for k in self.team)):
                 self.team = self.face_team = None         # the trait list was read as somebody else
 
     def _stand(self, team):
@@ -3032,7 +3143,7 @@ class Watcher:
         self.lone, there = None, {b["seat"] for b in bars}
         self.came = {k: self.came.get(k, now) for k in there if k is not None}
         new = [k for k in g.units if not self.faces.knows(k)]
-        bare = [b for b in bars if not b["name"]]
+        bare = [b for b in bars if not b["name"] or b.get("draft")]      # known from his 3D model only: learn the real look
         if len(new) != 1 or len(bare) != 1 or set(g.units) - {new[0]} - {b["name"] for b in bars}:
             return
         k, b = new[0], bare[0]
@@ -3218,7 +3329,8 @@ class Watcher:
                 g.see_bars(*bars)
                 g.see_sign(free_sign(np.asarray(img)))
                 self.look(img, where)
-            g.see_streak(self.cached(img, STREAK, reader.read_streak))
+            if g.gold_try is not None:           # with the whole bar hidden, what is read there is the carousel's clock
+                g.see_streak(self.cached(img, STREAK, reader.read_streak))
         if turn == 1 or (len(g.names) < 7 and tick < 40):
             found = self.cached(img, PLAYERS, reader.read_players)
             health, panel = reader.health, getattr(reader, "panel", None)

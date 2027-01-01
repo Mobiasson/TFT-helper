@@ -7,6 +7,8 @@ import numpy as np
 
 SURE = .8             # what the network has to say before I believe it
 LOOKS = 2             # and in so many pictures of the same round
+# The network names these only by mistake so far: Seraphine as Baron Nashor, Tristana as Pyke
+DOUBTED = {"Baron Nashor", "Pyke", "Rakan", "Smeech", "Sona"}
 
 
 def red_bars(a):
@@ -59,4 +61,4 @@ class Eyes:
         out = self.net.run(None, {"x": pictures.astype(np.float32) / 127.5 - 1})[0]
         out = np.exp(out - out.max(1, keepdims=True))
         out = (out / out.sum(1, keepdims=True)).reshape(len(bars), len(shifts), -1).mean(1)
-        return [(self.names[int(p.argmax())], s) for p, (_, _, s) in zip(out, bars) if p.max() >= SURE and p.argmax() < len(self.names)]   # the last one: nobody
+        return [(self.names[int(p.argmax())], s) for p, (_, _, s) in zip(out, bars) if p.max() >= SURE and p.argmax() < len(self.names) and self.names[int(p.argmax())] not in DOUBTED]   # the last one: nobody

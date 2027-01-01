@@ -2,7 +2,7 @@
 import sys,os;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),".."))
 import tft_helper as T,looks,coach,inspect
 import faces
-f=faces.Faces();assert f.knows("Vi") and f.knows("Locke") and not f.knows("Zeri")
+f=faces.Faces();assert f.knows("Vi") and f.knows("Locke") and f.knows("Zeri") and not f.knows("Pyke")
 class G:build_shown=None;build_since={};leaving=set()
 g=G();board=[{"id":u,"items":[]} for u in("K'Sante","Sett")];C={"G":1,"T":1};may=lambda p:True
 p=lambda u:[{"unit":u,"item":"GT"}]

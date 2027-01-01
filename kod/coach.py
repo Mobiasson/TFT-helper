@@ -22,8 +22,12 @@ import re
 from collections import Counter
 LOSING = 3            # losses in a row worth naming in a tip
 HEALTHY = 50          # above this the planned roll of a reroll comp keeps more gold
+STEADY = 70           # above this a reroll comp in stage 4 still keeps 50 gold
 RACE = 20             # gold left after a level that is taken early because somebody else wants my carry
 KEEP = 30             # gold left after that roll; 20 at 50 health or less
+NEAR = 2              # gold a level that is due may leave too little of,
+                      # or as much as brings the same interest: a round on a weaker board costs more
+DANGER = 40           # from stage 4 on, losing with less health than this: pros on level 8 end such rounds with 10 gold
 HOARD = 40            # gold that is too much to sit on while losing
 SLIDING = 60          # up to this health three losses in a row in stage 4 mean: level now. Our own number
 RESCUE = 30           # gold left when a weak board on level 7 can't wait for level 8. 0: never
@@ -118,16 +122,27 @@ def from_bench(ready):
     return f"Put your spare {ready['again']} on the board", "It adds no trait, but any champion beats an empty spot"
 
 
+def sitting(champions, ready, owned):
+    """Who of mine could take a free spot without a swap: whom the best board puts in, whom I
+    know on the bench, and else the strongest of those who don't play. None: nobody."""
+    own = ready.get("own") or {}
+    if own.get("put") and not own.get("out"):
+        return own["put"][0]
+    return ready.get("who") or max(ready.get("rest") or (), key=lambda u: (champions[u]["cost"] * 1.8 ** min(2, owned.get(u, 1) // 3), u), default=None)
+
+
 def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, health,
-          ready=None, field=None, boards=None, augment=None, take=None, craft=(), halves=(), move=None, tools=(), scout="", streak=None, loose=0, rivals=None, taken=None, rolling=False, held=None, other=None):
-    """Returns the round, the steps to take now and what is coming up. rolling: I told him to roll this round already."""
+          ready=None, field=None, boards=None, augment=None, take=None, craft=(), halves=(), move=None, tools=(), scout="", streak=None, loose=0, rivals=None, taken=None, rolling=False, held=None, other=None, locked=True):
+    """Returns the round, the steps to take now and what is coming up. rolling: I told him to roll this round
+    already. locked: he chose the comp himself. Else nobody of it is named before he owns him."""
     steps, ahead = [], []
     sell = None
     top, taken = (taken or {}).get("top", 50), taken or {}      # gold up to which saving pays
     wanted = rivals or {}                        # champion -> how many others have it
     gone = held or {}                            # champion -> copies others have at least
     style, targets = plan["style"], plan["roll"]
-    short = [u for u in targets if owned.get(u, 0) < 9]       # nobody is rolled for who is 3-star already
+    mine_ = lambda u: locked or owned.get(u)
+    short = [u for u in targets if owned.get(u, 0) < 9 and mine_(u)]       # nobody is rolled for who is 3-star already
     own = plan.get("curve") or []
     curve = [e for e in CURVES[style] if not own or e[1] < own[0][1] and e[0] < own[0][0]] + own if own else CURVES[style]
     reroll, roll_at = style.startswith("reroll"), plan.get("roll_level") or ROLL_LEVEL[style]
@@ -196,8 +211,11 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             elif spots > 0 and ready.get("quiet") == "bench" and not any("free spot" in b["why"] for b in ready["buy"]):
                 add(*from_bench(ready))
             elif spots > 0 and not ready.get("quiet") and not any("free spot" in b["why"] for b in ready["buy"]):
-                empty = True
-                if ready.get("twin"):
+                sits = sitting(champions, ready, owned)
+                empty = not sits
+                if sits:
+                    add(f"Put {sits} on the board", "You have a free spot, and anybody beats an empty one")
+                elif ready.get("twin"):
                     add(f"Put your spare {ready['twin']} on the board", "It adds no trait, but any champion beats an empty spot")
                 else:
                     add("Fill your free spot", "Buy the cheapest champion you can. Any beats an empty spot")
@@ -206,6 +224,8 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         elif rnd and rnd[0] >= 2 and ready.get("open") and not any("free spot" in b["why"] for b in ready["buy"]):
             if ready.get("sits"):
                 add(*from_bench(ready))
+            elif ready.get("twin"):
+                add(f"Put your spare {ready['twin']} on the board", "It adds no trait, but any champion beats an empty spot")
             else:
                 empty = True
                 add("Fill your free spot", "Buy the cheapest champion you can. Any beats an empty spot")
@@ -230,6 +250,10 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         # Sell when the gold does something now: more interest, or the bench is full
         if ready.get("sell") and rnd and rnd[0] >= 2 and ready["exact"]:
             extra, rest = ready["gold"], ready["left"]
+            spare_ = next((m[1] for s in steps if (m := re.match(r"Put your spare (.+) on the board", s["do"]))), None)
+            extra -= sum(champions[x["id"]]["cost"] * x["n"] for x in ready["sell"] if x["id"] == spare_)
+            ready = {**ready, "gold": extra, "sell": [x for x in ready["sell"] if x["id"] != spare_]}     # not both play him and sell him
+        if ready.get("sell") and rnd and rnd[0] >= 2 and ready["exact"]:
             who = names([(f"{x['n']} " if x["n"] > 1 else "") + ("" if x["all"] else "spare ") + x["id"] for x in ready["sell"]])
             if ready["sell_why"] == "interest" and top:
                 sell = f"Sell {who}", (f"{rest} + {extra} gold is {rest + extra}, so interest goes up to {min(top // 10, (rest + extra) // 10)} gold a round. "
@@ -279,6 +303,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         return f". Then play {have[0]}" if have else ""
 
     # -- level, roll or save
+    danger = bool(rnd and level) and rnd >= (4, 1) and level >= 8 and health is not None and health < DANGER and (streak or 0) <= 0
     if rnd and rnd[0] == 1:
         if not buy:
             add("Keep your gold", "No XP or rerolls in stage 1. Buy good champions when they show up")
@@ -348,7 +373,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             if rolling and top and money is not None and money < top and rnd[1] != 7:
                 return add("Stop rolling", f"{money} gold left: that was the roll for this round. {why}".replace("Then roll", "Next roll"))
             if not top:                          # an augment ended the interest
-                if level < 9 and cost is not None and money is not None and money >= 4 and not empty and not reroll:
+                if level < 9 and cost is not None and money is not None and money >= 4 and not empty and not (reroll and level >= roll_at):
                     add("Buy XP down to 10 gold" if money >= 14 else "Buy XP", f"You get no interest, so gold you keep earns nothing. {why}".strip())
                 elif money is not None and money >= 12 and level >= roll_at:
                     add("Roll down to 10 gold", f"You get no interest, so gold you keep earns nothing. Look for {upgrade}")
@@ -368,8 +393,9 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             # Strong players stop at about 40 gold in stage 3 and 30 in stage 4 with these comps. The interest
             # stays while there is health to pay for it, so only from half the health on
             if not short:
-                return save("Don't roll. Your reroll champions are 3-star")
-            stop = 50 if not SLOW or rnd[0] < 3 or health is None or health > HEALTHY else {3: 40, 4: 30}.get(rnd[0], 20)
+                return save("Don't roll. Your reroll champions are 3-star" if all(owned.get(u, 0) >= 9 for u in targets) else
+                            "Don't roll yet: you have none of the champions this comp rolls for")
+            stop = 50 if not SLOW or rnd[0] < 3 or health is None or health > (STEADY if rnd[0] == 4 else HEALTHY) else {3: 40, 4: 30}.get(rnd[0], 20)
             if not top and money is not None and money >= 12:
                 add("Roll down to 10 gold", f"You get no interest, so roll for {names(short)}")
             elif money is not None and money > stop + (1 if stop == 50 or rolling else 7):
@@ -384,7 +410,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
                 add(f"Stay at {min(stop, top)} gold", f"Roll only what goes above it, for {names(short)}")
 
         def survive():
-            stop = 0 if health <= HARD * loss else 10 if health <= 2 * loss else 20
+            stop = 0 if health <= HARD * loss else 10 if health <= 2 * loss or danger else 20
             who, last = upgrade, 1 if health <= HARD * loss else -(-health // loss)
             if money is None or money >= stop + (2 if stop == 0 or rolling else 6):       # the last fight: even one reroll counts
                 add("Roll all your gold" if stop == 0 else f"Roll down to {stop} gold",
@@ -397,7 +423,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
                 add("Roll next round", f"{health} health is low, but {money} gold is too little to roll now")
 
         # What a planned roll leaves
-        calm = (50 if (streak or 0) >= 3 else KEEP) if (health or 0) > HEALTHY else 10 if (health or 0) <= 2 * loss else 20
+        calm = (50 if (streak or 0) >= 3 else KEEP) if (health or 0) > HEALTHY else 10 if (health or 0) <= 2 * loss or danger else 20
         first = STABILIZE.get(style)
         keep = KEEP if (health or 0) > 50 else 20
         if not top:
@@ -410,6 +436,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         elif level == 8 and due >= 9 and settle and not reroll and not low:
             if money is not None and money >= calm + (10 if calm < 50 else 2):
                 add(f"Roll down to {calm} gold", f"Stay on 8 until {comp['carry']} is 2-star. {health} health is too low to go 9 without")
+                steps[-1]["stay"] = True
             else:
                 save(f"Stay on 8 and roll for 2-star {names(within([comp['carry'], *(t for t in targets if t != comp['carry'])]))}")
         elif reroll and level >= roll_at and level < due and not all(
@@ -429,16 +456,17 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         elif level < due and cost is not None:
             # A round or more behind the plan and losing: he has to hear that, or the tip looks like any other
             was = next((r for r, lv in curve if lv > level), None)
-            late = was is not None and after(was) <= rnd and rnd >= (2, 5) and (streak or 0) <= 0
+            due_ = was is not None and after(was) <= rnd and rnd >= (2, 5)
+            late = due_ and (streak or 0) <= 0
             # Only behind when the gold was there: with less, the tip itself said to save
             behind = "" if not late else f"You are behind: level {level + 1} was due on {show(was)}. " if (
                 money is None or money - cost >= floor + 15) else f"Level {level + 1} was planned for {show(was)}, and now you have the gold. "
             free = money is not None and min(5, money // 10) == min(5, max(0, money - cost) // 10)
-            if missing <= 2 and exact and not (late and free and money - cost >= floor):
+            if missing <= 2 and exact and not (due_ and free and money - cost >= floor):
                 add("Don't buy XP", f"You reach level {level + 1} by yourself next round")
             elif money is None:
                 add(f"Level to {level + 1}", f"The plan is level {due} by {show(rnd)}" + then())
-            elif money - cost >= floor:
+            elif money - cost >= floor or rnd >= (3, 1) and (money - cost >= floor - NEAR or floor >= 10 and (money - cost) // 10 == floor // 10):
                 add(f"Level to {level + 1}", behind + (f"{rush}, so get to level 8 first. " if race else "")
                     + f"Costs {'' if exact else 'about '}{cost} gold, you keep {money - cost}" + then())
             elif low:
@@ -498,7 +526,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
         for u in dict.fromkeys([*(t for t in targets if reroll), *on, *targets, comp["carry"]]):
             have = owned.get(u, 0)
             goal = 9 if reroll and u in targets and have >= 3 and level >= roll_at else 3
-            if have < goal and (have or u in targets or u == comp["carry"]):
+            if have < goal and mine_(u) and (have or u in targets or u == comp["carry"]):
                 aims[u] = goal - have if have and goal == 3 else 1     # on the way to 3 stars every copy is progress
         each, any_ = chance(champions, level, spend, aims, owned, gone)
         # Named are those with the best chance, and among equals the ones who carry the board
@@ -509,6 +537,8 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             do, why = f"Save, then roll on {rnd[0] + 1}-1", "Creeps cost no health, and next round brings gold and interest first"
             if money >= 54 and level < 9 and not empty and not (reroll and level == roll_at):
                 do, why = "Buy XP down to 50 gold", f"Roll on {rnd[0] + 1}-1 instead: creeps cost no health, and next round brings gold and interest first"
+        elif s.get("stay") and best:
+            pass                                 # the plan says to stay on this level
         elif not last and level < 9 and not (rolling and best and not reroll) and (not best if reroll and level > roll_at else not reroll and (EARLY and level < 8 or whole < POOR)):
             # What the plan waits for: the dearest champion I still want, now and a level later
             key = max(each, key=lambda u: (champions[u]["cost"], u == comp["carry"]), default=None)
@@ -519,7 +549,7 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
             cost_ = -(-max(0, XP_NEEDED.get(level, 99) - ((xp or (0,))[0] or 0)) // 4) * 4
             if money >= cost_ + 10 and not empty:
                 do, why = f"Level to {level + 1}", f"{slim}. The level costs {cost_} gold"
-            elif money < 60 and (health is None or health > 2 * LOSS.get(min(rnd[0], 7), 0)):      # saved gold is no use to whom two losses knock out
+            elif money < 60 and not danger and (health is None or health > 2 * LOSS.get(min(rnd[0], 7), 0)):      # saved gold is no use to whom two losses knock out
                 do, why = f"Save for level {level + 1}", f"{slim}. Level {level + 1} costs {cost_} gold now"
         if do and rolling and do.startswith("Save for level") and not reroll:
             why = f"Enough rolling for this round: {spend} more gold would hardly find anybody. Level {level + 1} costs {cost_} gold now"

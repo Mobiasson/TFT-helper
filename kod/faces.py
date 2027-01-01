@@ -47,7 +47,8 @@ def bodies_in(part, empty):
 class Face:
     """One picture of a champion: the colours of its own pixels only."""
 
-    def __init__(self, name, part, mask, usual=.9, size0=1.0):
+    def __init__(self, name, part, mask, usual=.9, size0=1.0, floor=1.0):
+        self.floor = floor                       # above 1: looks a bit like the empty floor, so on the board it counts as less alike
         self.name, self.part, self.mask, self.usual, self.size0 = name, part.astype(np.float32), mask, usual, size0
         self.sizes = {}
 
@@ -117,7 +118,7 @@ def differ_all(faces, small, x, y, size, dys, dxs, most):
 def pack(faces):
     """Faces as text, small enough to ship in a source file."""
     out = io.BytesIO()
-    np.savez(out, info=np.array(json.dumps([[f.name, f.size0, round(f.usual, 3), *f.mask.shape] for f in faces])),
+    np.savez(out, info=np.array(json.dumps([[f.name, f.size0, round(f.usual, 3), *f.mask.shape, *([round(f.floor, 3)] if f.floor != 1 else [])] for f in faces])),
              masks=np.concatenate([np.packbits(f.mask.astype(bool).ravel()) for f in faces]),
              colours=np.concatenate([np.clip(np.round(f.part / WEIGHT), 0, 255).astype(np.uint8)[f.mask > 0] for f in faces]))
     return base64.b85encode(zlib.compress(out.getvalue(), 9)).decode()
@@ -127,12 +128,12 @@ def unpack(text):
     with np.load(io.BytesIO(zlib.decompress(base64.b85decode(text)))) as z:
         info, masks, colours = json.loads(str(z["info"])), z["masks"], z["colours"]
     out, m, c = [], 0, 0
-    for name, size0, usual, h, w in info:
+    for name, size0, usual, h, w, *floor in info:
         n = (h * w + 7) // 8
         mask = np.unpackbits(masks[m:m + n])[:h * w].reshape(h, w)
         k, part = int(mask.sum()), np.zeros((h, w, 3), np.float32)
         part[mask > 0] = colours[c:c + k] * WEIGHT
-        out.append(Face(name, part, mask, usual, size0))
+        out.append(Face(name, part, mask, usual, size0, *floor))
         m, c = m + n, c + k
     return out
 
@@ -147,6 +148,11 @@ class Faces:
             self.faces = unpack(LOOKS)
         except ImportError:
             self.faces = []
+        try:                                     # drawn from the 3D models: good enough to tell him among those I own
+            from looks import DRAFTS
+            self.drafts = unpack(DRAFTS)
+        except ImportError:
+            self.drafts = []
         self.path = os.path.join(folder, "faces.json") if folder else None
         self.own = {}                            # name -> [face, matches in which it was seen that way]
         self.taught = set()                      # learned in this match
@@ -168,21 +174,26 @@ class Faces:
     def ready(self):
         return self.faces + [f for n, (f, times) in self.own.items() if n in self.taught or times > 1]
 
-    def rank(self, small, x, y, seat):
+    def drafted(self, mine):
+        """Champions of mine that I only know from their 3D model."""
+        return {f.name for f in self.drafts if f.name in mine and not self.knows(f.name)}
+
+    def rank(self, small, x, y, seat, drafted=()):
         """[(how different, name)], most alike first. 1 is what somebody else gets."""
         size, first = 1.0 if seat is not None else .68 + .48 * min(y, .6), []
-        faces = self.ready()
+        as_him = lambda d, f: d / f.usual * (f.floor if seat is None else 1)
+        faces = self.ready() + [f for f in self.drafts if f.name in drafted]
         if not faces:
             return []
         for f, (d, oy, ox) in zip(faces, differ_all(faces, small, x, y, size, range(-2, 14, 3), range(-3, 4, 2), 80)):
-            first.append((d / f.usual, oy, ox, f))
+            first.append((as_him(d, f), oy, ox, f))
         first.sort(key=lambda t: t[0])
         best = {f.name: d for d, _, _, f in first[16:][::-1]}
         first, around = first[:16], np.arange(-2, 3)
         dys, dxs = (np.array([t[i] for t in first])[:, None] + around for i in (1, 2))
         near = [differ_all([t[3] for t in first], small, x, y, s, dys, dxs, 250) for s in (size * .94, size, size * 1.07)]
         for (_, _, _, f), *found in zip(first, *near):
-            d = min(t[0] for t in found) / f.usual
+            d = as_him(min(t[0] for t in found), f)
             best[f.name] = min(d, best.get(f.name, 9))
         return sorted((d, n) for n, d in best.items())
 
@@ -196,7 +207,7 @@ class Faces:
                 t["at"] = now
             return self.tracks
         small = self.small = shrink(a)
-        seats, out = {k for *_, k in where if k is not None}, []
+        seats, out, drafted = {k for *_, k in where if k is not None}, [], self.drafted(mine)
         if seats:                                # how the bench looks where nobody sits
             for k in set(range(9)) - seats:
                 self.empty[k] = self.strip(small, k)
@@ -204,7 +215,7 @@ class Faces:
             t = next((t for t in self.tracks if t["stars"] == s and t["seat"] == seat and abs(t["x"] - x) < .006
                       and abs(t["y"] - y) < .003 and now - t["at"] < 6), None)
             t = t or {"name": None, "stars": s, "seat": seat, "read": None, "n": 0, "isnt": None}
-            order = self.rank(small, x, y, seat)
+            order = self.rank(small, x, y, seat, drafted)
             name = self.pick(order, mine)
             if name and name == t["read"]:
                 t["n"] += 1
@@ -212,7 +223,8 @@ class Faces:
                 t["read"], t["n"] = name, 1
             if name and (t["n"] >= 2 or order[0][0] < .6 and order[0][1] == name):
                 t["name"] = name
-            other = {n for d, n in order if d > (NEVER if seat is None else 1.0)}
+            t["draft"] = t["name"] in drafted
+            other = {n for d, n in order if d > (NEVER if seat is None else 1.0)} - drafted   # a model can't rule him out
             t["far"] = next((d for d, n in order if n == t["name"]), 9.0)
             t.update(x=x, y=y, at=now, isnt=other if t["isnt"] is None else other & t["isnt"])
             out.append(t)

@@ -267,6 +267,9 @@ def purpose(static, u, team, have, goal, targets):
     return f"{'front line' if tank else 'damage'} until {gone[0]} comes" if gone else "front line" if tank else "damage"
 
 
+NEARLY = 7              # copies from which the third star is near
+
+
 def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), stage=2, losing=False, exact=True, core=(), hold=(), fixed=(), focus=None, three=()):
     """What to play now. field: {champion: copies} on the board, bench: the
     same for the rest. Returns the board to play, who to swap, what is worth
@@ -341,6 +344,10 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
             continue
         if u in team and u not in taken and have[u] < 3 and (not goal or u in goal or u in targets or items.get(u)) and cheap(u):
             take(u, f"another {ch[u]['name']} for 2 stars")
+    # One or two copies short of 3 stars: worth it for anybody I play, also outside the comp, when it costs no interest
+    for u in ids:
+        if u in team and NEARLY <= have.get(u, 0) < 8 and ch[u]["cost"] < 4 and calm(ch[u]["cost"]) and all(b["id"] != u for b in out["buy"]):
+            take(u, f"another {ch[u]['name']} for 3 stars")
     # 4. Newcomers: the strongest board counts the shop too, as far as the gold goes.
     # Each has to make the board clearly better, more so when it costs interest
     all_, start = dict(have), base
@@ -463,7 +470,7 @@ def advise(static, field, bench, shop, level, gold, items, goal=(), targets=(), 
                 none.append((u, n, cost * n - (n >= 3 and cost > 1)))
             elif u not in targets and u not in goal and u not in hold and n < 3 and cost < 4:    # never one of the comp itself, nor one that is hard to find again
                 lots.append((u, n, cost * n))
-        elif u not in targets and u not in goal and u not in hold and cost < 4 and n % 3 and n > (3 if n > 3 else 1):
+        elif u not in targets and u not in goal and u not in hold and cost < 4 and n % 3 and n > (3 if n > 3 else 1) and n < NEARLY and not items.get(u):
             lots.append((u, n % 3 if n > 3 else n - 1, cost * (n % 3 if n > 3 else n - 1)))   # spare copies of somebody I play
     none.sort(key=lambda x: (x[2], x[0]))
     need = 10 - left % 10 if gold is not None and left < top else 0
