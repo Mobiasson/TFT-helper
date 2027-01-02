@@ -23,8 +23,8 @@ with sync_playwright() as p:
     row=lambda:pg.eval_on_selector_all("#items .unit","e=>e.filter(u=>u.dataset.job).sort((a,b)=>['carry now','end-game carry','main tank','main tank later','second carry','second tank','also wears items','planned'].indexOf(a.dataset.job)-['carry now','end-game carry','main tank','main tank later','second carry','second tank','also wears items','planned'].indexOf(b.dataset.job)).map(u=>u.querySelector('img').alt+': '+[...u.querySelectorAll('.slot')].map(x=>x.getAttribute('aria-label').replace(/, (?!built).*/,'')).join(' + '))")
     def lock(n):
         t=time.time();pg.evaluate("n=>act({do:'lock',name:n})",n);pg.wait_for_function("n=>document.querySelector('#goal').innerText.includes('Locked in: '+n)",arg=n,polling=5);return row(),time.time()-t
-    # the list shows my board only, whatever comp is locked
-    board({"Taric":4,"Viego":1,"Renata Glasc":1});a,_=lock("Juggernaut Vayne");c,_=lock("Renegade Graves");assert not any(x.startswith(("Vayne","Graves")) or "not on" in x for x in a+c),(a,c)   # only who is on my board
+    # the list shows my board, and the carry of the locked comp
+    board({"Taric":4,"Viego":1,"Renata Glasc":1});a,_=lock("Juggernaut Vayne");c,_=lock("Renegade Graves");assert [x.split(",")[0] for x in a+c if "not on" in x]==["Vayne","Graves"],(a,c)   # besides my board only the carry of the comp I locked in
     # his own carry is there, and built items are his, not a cheaper champion's who could use them too
     board({"Taric":4,"Ashe":3,"Graves":1,"Zoe":1,"Annie":1,"Zac":1,"Syndra":2});g.rank_gap={2:0,3:0}
     time.sleep(.5);seen([["NG","TV","TV"]],[2]);seen([["BB"],["NG","TV","TV"]],[1,2]);seen([["BB","WL"],["NG","TV","TV"]],[1,2]);T.view(st,g,w)

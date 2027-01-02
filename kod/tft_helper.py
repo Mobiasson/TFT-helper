@@ -18,6 +18,10 @@ from collections import Counter
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# Before numpy is loaded: its helper threads wait for work by turning in circles, one for each processor
+for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_name, "1")
+
 import fit as fit_
 import pro_path
 import suits
@@ -30,7 +34,7 @@ import set19
 from coach import ROLL_LEVEL, coach
 import coach as coach_
 
-VERSION = "38.1"
+VERSION = "39"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "riot_data.json")
 DDRAGON = "https://ddragon.leagueoflegends.com"
@@ -1340,11 +1344,33 @@ LOW_STOOD = 3         # seconds the gold has to stay down before a roll is over
 GOLD_STOOD = 5        # seconds a "don't roll" has to stand before the round keeps it
 
 
-def hold_gold(game, steps, key, stars, gold, now, health=None, xp=None):
+COMP_STOOD = 10       # seconds another suggested comp has to stand before the gold tip follows it
+
+
+def hold_gold(game, steps, key, stars, gold, now, health=None, xp=None, comp=None):
     """One roll or save decision a round: a roll once begun keeps its number and ends
     in "Stop rolling", and "don't roll" doesn't turn into a roll as cards come and go.
     A new star ends a roll that has nothing left to do. A level or a threat to his life is
-    news enough to decide again. "Level to" stays too, for as long as the gold is there."""
+    news enough to decide again. "Level to" stays too, for as long as the gold is there.
+    comp: the one the tips are for. Once a round its change is news as well, if it stands. A level
+    is good for any comp, so that one stays."""
+    at_comp = getattr(game, "gold_comp", None)
+    if at_comp is None or at_comp[0] != comp:
+        at_comp = game.gold_comp = comp, now
+    old = game.gold_tip
+    if old and old["key"] == key and comp and old.setdefault("comp", comp) != comp and not (old.get("moved") or old.get("level")) and now - at_comp[1] >= COMP_STOOD:
+        game.gold_tip = old = None
+        _hold(game, steps, key, stars, gold, now, health, xp)
+        if game.gold_tip:
+            game.gold_tip.update(comp=comp, moved=True)
+        return
+    moved = old and old["key"] == key and (old.get("comp"), old.get("moved"))
+    _hold(game, steps, key, stars, gold, now, health, xp)
+    if game.gold_tip and "comp" not in game.gold_tip:
+        game.gold_tip.update(comp=(moved and moved[0]) or comp, moved=bool(moved and moved[1]))
+
+
+def _hold(game, steps, key, stars, gold, now, health, xp):
     old = game.gold_tip
     fresh = old is None or old["key"] != key or set(stars) - set(old["stars"]) or health != old.get("health")
     lev = next((i for i, s in enumerate(steps) if s["do"].startswith("Level to")), None)
@@ -2096,7 +2122,7 @@ def view(static, game, watcher):
                  tools=tools, move=None, halves=(),
                  scout=scout, held=held, other=other, streak=streak, loose=loose, rivals=rivals, taken={**rules, "room": room} if rules else None, rolling=game.roll_told == (now_at[1], level), locked=bool(chosen))
     stars = tuple(sorted((u, lineup.stars(n)) for u, n in owned.items() if n >= 3))
-    hold_gold(game, play["steps"], (now_at[1], level, game.locked), stars, now_at[4], now, now_at[5], now_at[3])
+    hold_gold(game, play["steps"], (now_at[1], level, game.locked), stars, now_at[4], now, now_at[5], now_at[3], comps_open[0]["name"])
     if any(s["do"].startswith("Roll") and "next round" not in s["do"] for s in play["steps"]):
         game.roll_told = now_at[1], level           # a roll once begun isn't called off halfway
     # Who should have the Bias, all the time Heartsteel is played, seen or not
@@ -2110,10 +2136,11 @@ def view(static, game, watcher):
         "pros": {**{k: static["pros"][k] for k in ("games", "players", "date")},
                  "wanted": bool(getattr(watcher, "learner", None) and watcher.learner.wants_window)},
         "rec": watcher.recorder.state() if getattr(watcher, "recorder", None) else None,
-        "auto": game.auto_bench, "icons": watcher.icon_count, "early": early, "play": {**play, "pro": "" if early else play["pro"]}, "unsure": game.unsure,
+        "auto": game.auto_bench, "icons": watcher.icon_count, "early": early, "play": {**play, "pro": "" if early else play["pro"]}, "unsure": game.unsure and not (now_at[1] and now_at[1][0] > 1 and now_at[1][1] == 4),       # a carousel is nobody's board
+       
         "roles": rules.get("role", {}), "took": [{"name": n, "says": augments_.SAYS.get(augments_.base(n), ""), "counts": bool(augments_.effect(n))} for n in took],
         "status": watcher.status, "reading": watcher.reading, "windows": watcher.windows,
-        "owner": owner, "seen": seen, "board": board, "components": comps,
+        "owner": owner, "seen": seen, "board": board, "components": comps, "lying": waiting,
         "myTraits": active_traits(static, mine), "comps": comps_open, "scouted": len(boards),
         "ready": ready, "main": picks, "locked": chosen and locked, "better": better, "choice": pick, "before": not chosen and game.way["before"] if now - game.way["since"] < 30 else None, "rivals": dict(rivals), "held": held, "faced": faced, "scout": scout, "augments": augments, "artifacts": {u: a for u, a in artifacts.items() if a},
         "opponents": [{"name": o["name"], "next": o["next"], "dead": o["dead"],

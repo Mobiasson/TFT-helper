@@ -46,7 +46,7 @@ with sync_playwright() as p:
     with g.lock:g.units.pop("Amumu");g.add_unit("Annie",True);g.team=None
     time.sleep(1.5);r=rows();assert "Annie" in r and "Amumu" not in r,r
     assert pg.eval_on_selector("#items","e=>e.offsetHeight")==h and pg.evaluate("document.documentElement.scrollWidth<=innerWidth") and not er,er
-    assert set(r)=={"Ziggs","Lulu","Seraphine","Kobuko","Tristana","Annie"},r      # nobody who isn't on the board
+    assert set(r)=={"Ziggs","Lulu","Seraphine","Kobuko","Tristana","Annie",T.view(st,g,w)["comps"][0]["carry"]},r      # my board and the carry of the locked comp
     with g.lock:g.main["carry"]="Teemo"
     time.sleep(1.5);assert "Teemo" in rows(),rows()      # but who I clicked stays
     b.close()

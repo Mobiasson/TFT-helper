@@ -7,6 +7,7 @@ import ctypes
 import threading
 import time
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -17,6 +18,38 @@ RETRY = 60         # then try it again this much later
 # draw_border=False takes the yellow frame away. Windows 10 can't, so the last try keeps it
 TRIES = ({"draw_border": False, "minimum_update_interval": int(EVERY * 1000)},
          {"draw_border": False}, {})
+
+
+class Picture:
+    """One look at the window, shared by everybody who reads it. An Image of PIL makes a copy of all its
+    pixels each time somebody looks at them; this is the one array, and only cut pieces become an Image."""
+
+    def __init__(self, a):
+        self.a = a
+        self.a.flags.writeable = False
+        self.height, self.width = a.shape[:2]
+        self.size = self.width, self.height
+
+    @property
+    def __array_interface__(self):
+        return self.a.__array_interface__
+
+    def crop(self, box):
+        x0, y0, x1, y1 = box
+        if 0 <= x0 < x1 <= self.width and 0 <= y0 < y1 <= self.height:
+            return Image.fromarray(self.a[y0:y1, x0:x1])
+        return self.convert().crop(box)          # over the edge: black there, as always
+
+    def convert(self, mode="RGB"):
+        return Image.fromarray(self.a).convert(mode)
+
+    def save(self, *what, **how):
+        self.convert().save(*what, **how)
+
+
+def picture(bgra):
+    """From what Windows gives: blue, green, red and one nobody needs."""
+    return Picture(cv2.cvtColor(bgra, cv2.COLOR_BGRA2RGB))
 
 
 class Behind:
@@ -92,7 +125,7 @@ class Behind:
         (x, y), (w, h) = offset, size
         if frame is None or x < 0 or y < 0 or frame.shape[1] < x + w or frame.shape[0] < y + h:
             return None              # in the middle of a change of size
-        part = np.ascontiguousarray(frame[y:y + h, x:x + w, :4])
+        part = frame[y:y + h, x:x + w, :4]
         if part[::16, ::16, :3].max() < 8:
             self.black = self.black or time.time()
             if time.time() - self.black > BLACK:
@@ -100,7 +133,7 @@ class Behind:
                 self.off, self.error = time.time() + RETRY, "only black pictures"
             return None
         self.black = None
-        return Image.frombytes("RGB", (w, h), part.tobytes(), "raw", "BGRX")
+        return picture(part)
 
 
 def inside(u, handle, client_x, client_y):

@@ -45,7 +45,7 @@ input{width:100%;background:var(--tile);border:0;border-radius:8px;padding:9px 1
 .build .it{padding:7px 1px;gap:4px;font-size:11.5px;letter-spacing:-.1px;min-width:0}.build .it img{width:32px;height:32px}
 #items{display:grid;gap:10px 16px}#items.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .unit{display:grid;grid-template-columns:42px 1px repeat(3,42px) repeat(2,34px);gap:12px;align-items:center}.unit::after{content:"";grid-area:1/2;width:1px;height:34px;background:var(--line)}
-.unit img{width:42px;height:42px;display:block}.unit>img{border-radius:50%}.unit.gone>img{opacity:.4}
+.unit img{width:42px;height:42px;display:block}.unit>img{border-radius:50%}.unit.gone>img{opacity:.7}
 .slot{position:relative;padding:0;background:none;border-radius:8px}.slot:nth-of-type(1){grid-column:3}.slot.held img{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--good)}
 .art{width:34px;height:34px;display:block;border-radius:50%;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--gold)}.unit>.art{width:34px;height:34px}
 .tick{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:var(--good);color:#0c1a12;font-size:13px;line-height:20px;font-weight:700;text-align:center}
@@ -74,7 +74,7 @@ input{width:100%;background:var(--tile);border:0;border-radius:8px;padding:9px 1
 #steps{gap:8px}#steps li,#steps li.urgent{height:66px;overflow:hidden;margin:0 -8px;padding:1px 8px}#steps li.urgent{padding-left:5px}#steps .top{display:flex;gap:12px;align-items:center;height:27px}#steps .do{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#steps li.urgent .do{font-size:20px}#steps .dim{line-height:18.5px;max-height:37px;overflow:hidden;font-size:14.5px}#steps .lock{padding:3px 12px}
 .aims{display:flex;gap:9px;flex:none;font-weight:600;font-size:14px}.aims span{display:flex;gap:4px;align-items:center}.aims img{width:24px;height:24px;border-radius:5px}
 .now{flex-wrap:nowrap;height:46px;gap:7px;margin-bottom:2px}#board .foot{display:flex;gap:12px;align-items:center;height:36px;margin-top:9px}#board .why{flex:1;min-width:0;margin:0;line-height:18px;max-height:36px;overflow:hidden}#board h3,#board .row>span{white-space:nowrap}.row>span.grow{overflow:hidden;text-overflow:ellipsis}#board .sell{margin:0;flex:none}
-.extra{display:flex;gap:2px}.extra img{width:18px!important;height:18px!important;cursor:pointer}.unit.faded{opacity:.45}.unit.faded:hover{opacity:1}#items.two{grid-auto-rows:32px;grid-template-rows:repeat(5,32px);gap:8px 16px;padding:12px 14px}.two .unit{position:relative;align-content:center}.two .unit>.later{position:absolute;left:21px;top:17px;margin:0;font-size:0;gap:0}.two .unit>.later b{display:none}.unit>.later img,.two .unit>.later img{width:20px;height:20px;margin:0}
+.extra{display:flex;gap:2px}.extra img{width:18px!important;height:18px!important;cursor:pointer}.unit.faded>img,.unit.faded>.extra,.unit.faded>.slot:not(.held){opacity:.45}.unit.faded:hover>*{opacity:1}#items.two{grid-auto-rows:32px;grid-template-rows:repeat(5,32px);gap:8px 16px;padding:12px 14px}.two .unit{position:relative;align-content:center}.two .unit>.later{position:absolute;left:21px;top:17px;margin:0;font-size:0;gap:0}.two .unit>.later b{display:none}.unit>.later img,.two .unit>.later img{width:20px;height:20px;margin:0}
 .reason{color:var(--dim)}#goal .alt{height:58px}#goal .alt .grow{overflow:hidden}#goal .alt .grow>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#goal .line{grid-template-columns:repeat(var(--n,9),minmax(0,46px));height:46px;align-items:center}#goal .head{height:36px}#goal h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#room .fact>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#room h2{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}#room h2 span{font-size:14px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#room .g{display:flex;align-items:center;gap:10px;height:45px;border-top:1px solid var(--line)}#room .g .nm{width:104px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#room .g{min-width:0}#room .g .rv{flex:0 1 36px;min-width:0}#room .g .rv img{width:100%;height:auto;aspect-ratio:1}#room .g>*:not(.rv){min-width:0}#room .g[aria-hidden]{border-color:transparent}#room .g img.clash{box-shadow:0 0 0 2px var(--bad)}
 @media(max-width:520px){#board>.row:first-child{font-size:12.5px;height:24px}#board .why{font-size:13px}#steps li,#steps li.urgent{height:84px}#steps .dim{max-height:55.5px}#steps li:first-child .do,#steps li.urgent .do{font-size:17px}}
 @media(max-width:410px){#items.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}.two .left{grid-column:1!important}.two .right{grid-column:2!important}.two .unit{grid-template-columns:30px repeat(3,24px)!important;gap:5px!important}.two .unit .slot img{width:24px!important;height:24px!important}.two .art{display:none!important}#goal .line{height:40px}}
@@ -158,8 +158,11 @@ function drawGoal(){const h=!V.locked&&V.choice,c=h&&comp(h.name)||V.comps[0],b=
 // What a champion should wear: fixed for the match once a comp is locked. What they wear of it is
 // marked, anything else they wear stands small beside it
 const bis=u=>(V.full||{})[u.id]||V.comps[0].builds[u.id]||[];
-function slots(u){const have=[...u.items],take=k=>{const i=have.indexOf(k);if(i>=0)have.splice(i,1);return i>=0};
-  const want=have.includes('LL')?['LL']:bis(u).slice(0,3),out=want.map(k=>{const held=take(k),say=item(k)+(held?', built':', '+recipe(k));
+// He isn't here yet, but an item of his is: on my item bench, or on somebody who only holds it for him
+function saved(u){const left=[...V.lying||[]],c=V.comps[0],on={};for(const k of left)on[k]='on your item bench';
+  for(const b of V.board)if(b.id!==u.id)for(const k of b.items)if(!(c.units.some(x=>x.id===b.id)&&bis(b).includes(k))&&!on[k])on[k]='on '+name(b.id);return on}
+function slots(u){const near=u.missing&&V.owner==='me'?saved(u):{};const have=[...u.items],take=k=>{const i=have.indexOf(k);if(i>=0)have.splice(i,1);return i>=0};
+  const want=have.includes('LL')?['LL']:bis(u).slice(0,3),out=want.map(k=>{const mine_=take(k),held=mine_||!!near[k],say=item(k)+(mine_?', built':held?', you have it '+near[k]:', '+recipe(k));
     return el('button',{class:'slot'+(held?' held':''),disabled:!!u.missing,title:say,'aria-label':say,onclick:()=>act({do:held?'unitem':'built',id:u.id,item:k})},pic(D.items[k]),held?el('span',{class:'tick'},'\u2713'):null)});
   if(have.length)out.push(el('span',{class:'extra'},...have.map(k=>{const i=pic(D.items[k]);i.alt=i.title=item(k)+', also worn. Click to remove.';i.onclick=()=>act({do:'unitem',id:u.id,item:k});return i})));
   return out}
@@ -187,8 +190,8 @@ function everyone(){const c=V.comps[0],on=V.ready&&V.ready.field.length?V.ready.
   const tank=id=>((V.roles||{})[id]||D.champions[id].role)==='tank',unit=id=>V.board.find(u=>u.id===id&&on.includes(id))||{id,items:[],missing:!on.includes(id)};
   const tanks=Object.keys(c.builds).filter(tank),worn=id=>(V.board.find(u=>u.id===id)||{items:[]}).items.length;
   const front=tank(c.carry),lead={carry:main.carry||(front?(V.second||{}).carry:c.carry),tank:main.tank||(front?c.carry:0)||[...tanks].sort((a,b)=>on.includes(b)-on.includes(a)||worn(b)-worn(a))[0]||on.filter(tank).sort((a,b)=>worn(b)-worn(a))[0]};
-  const own=V.carry||c.carry,out=[],seen=new Set(),add=(id,job,top)=>{if(!id||seen.has(id))return;const u=unit(id);if(u.missing&&!mine(id))return;               // only my board, and who I clickedif(!bis(u).length&&!u.items.length)return;
-    seen.add(id);out.push({u:{...u,faded:!top&&!mine(id)},job,side:tank(id)?'tank':'carry',main:top})};
+  const own=V.carry||c.carry,out=[],seen=new Set(),add=(id,job,top)=>{if(!id||seen.has(id))return;const u=unit(id);if(u.missing&&!mine(id)&&!(V.locked&&id===c.carry))return;               // only my board, who I clicked, and the carry of the comp I locked inif(!bis(u).length&&!u.items.length)return;
+    seen.add(id);out.push({u:{...u,faded:!top&&!mine(id)&&!(V.locked&&id===c.carry)},job,side:tank(id)?'tank':'carry',main:top})};
   add(lead.carry,main.carry?'your main carry':'end-game carry',true);add(lead.tank,main.tank?'your main tank':'main tank',true);
   add(own,'end-game carry',false);                     // the comp's carry comes early also next to one I clicked
   for(const k of['carry','tank'])add((V.second||{})[k],'second '+k,false);

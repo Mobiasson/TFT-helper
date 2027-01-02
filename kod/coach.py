@@ -655,12 +655,6 @@ def coach(champions, comp, plan, owned, board, shop, rnd, level, xp, gold, healt
                                                      + (f". {other[1]} with {other[0]} is freer" if other else "")})
     for do, why in reversed(stars if rnd and not augment else []):
         steps.insert(0, {"do": do, "why": why})
-    if scout and not steps:
-        add(f"Scout {scout}", "To see if your comp is still free")
-    elif scout and rnd and rnd >= (3, 1):
-        s = next((s for s in steps if s["do"].startswith("Roll") and "next round" not in s["do"]), None)
-        if s:
-            s["why"] += f". Look at {scout}'s board first"
 
     pro = ""
     if rnd:

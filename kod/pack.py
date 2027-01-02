@@ -1,4 +1,4 @@
-files={n:open(n,encoding='utf-8').read() for n in ('tft_helper.py','watcher.py','enemies.py','enemy_model.py','set19.py','meta.py','coach.py','icons.py','lineup.py','augments.py','fit.py','suits.py','pros.py','mtft.py','recorder.py','faces.py','looks.py','pro_path.py','pro_path.json','capture.py','ui.html','requirements.txt')}
+files={n:open(n,encoding='utf-8').read() for n in ('tft_helper.py','watcher.py','enemies.py','enemy_model.py','set19.py','meta.py','coach.py','icons.py','lineup.py','augments.py','fit.py','suits.py','pros.py','mtft.py','recorder.py','faces.py','looks.py','pro_path.py','portraits.py','textmem.py','pro_path.json','capture.py','ui.html','requirements.txt')}
 head='@(for %%p in (py.exe python.exe) do @if not "%%~$PATH:p"=="" (("%%p" -x "%~f0" %* || pause) & exit /b)) & echo Python was not found. Install it from python.org, then run this again. & pause & exit /b\n'
 body='''# TFT Item Helper: installs itself to a private folder, then starts.
 import os, subprocess, sys, venv

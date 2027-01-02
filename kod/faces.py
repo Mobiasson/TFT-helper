@@ -138,6 +138,9 @@ def unpack(text):
     return out
 
 
+STILL = 1.5          # seconds a champion who doesn't move keeps his name without another look
+
+
 class Faces:
     """Names the champions at the health bars. Knows the faces that came with
     the program and learns the others when their champion is bought."""
@@ -214,6 +217,11 @@ class Faces:
         for x, y, s, seat in where:
             t = next((t for t in self.tracks if t["stars"] == s and t["seat"] == seat and abs(t["x"] - x) < .006
                       and abs(t["y"] - y) < .003 and now - t["at"] < 6), None)
+            # Known for sure a moment ago, and still on the same spot: that is him
+            if t and t["name"] and t["n"] > 2 and seat == t["seat"] and now - t.get("ranked", 0) < STILL and len(where) == len(self.tracks):
+                t.update(x=x, y=y, at=now)
+                out.append(t)
+                continue
             t = t or {"name": None, "stars": s, "seat": seat, "read": None, "n": 0, "isnt": None}
             order = self.rank(small, x, y, seat, drafted)
             name = self.pick(order, mine)
@@ -226,7 +234,7 @@ class Faces:
             t["draft"] = t["name"] in drafted
             other = {n for d, n in order if d > (NEVER if seat is None else 1.0)} - drafted   # a model can't rule him out
             t["far"] = next((d for d, n in order if n == t["name"]), 9.0)
-            t.update(x=x, y=y, at=now, isnt=other if t["isnt"] is None else other & t["isnt"])
+            t.update(x=x, y=y, stars=s, at=now, ranked=now, isnt=other if t["isnt"] is None else other & t["isnt"])
             out.append(t)
         # Two of one name, and one of them only just like him: that is somebody else
         for t in out:

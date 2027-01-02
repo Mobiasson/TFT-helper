@@ -25,6 +25,9 @@ from PIL import Image
 
 import augments
 import enemies
+from enemies import red_bars
+import portraits
+import textmem
 import capture
 from coach import ODDS
 from faces import Faces
@@ -52,6 +55,7 @@ HELD = 20         # seconds I look for somebody who was on my board before he co
 FORGET = 240       # after this long off the board it was probably sold
 GRACE = 8          # seconds a champion stays listed after it seems to leave the board
 ICON = 60                  # and one icon of a row, when it is neither on the item bench nor on somebody else
+SHORT = .0555     # a bar narrower than this is partly covered: full ones measure .057 to .059 window heights
 FEWER, NONE = 20, 90  # seconds that items on my champions must be out of sight before they count as gone
 LIST_HID = 20              # seconds a tooltip may cover my trait list before I believe what is left of it
 COPY_HID = 12              # seconds copies may be out of sight without my gold going up before I count fewer
@@ -72,6 +76,11 @@ LOOKS = {"Ziggs": .6772, "Gnar": .675, "Olaf": .675, "Renekton": .67, "Katarina"
 ROLL_LAG = .8          # seconds the gold may be read later than the new cards of a reroll
 SURE = .25             # seconds the shop and the gold have to stay the same before they count
 GONE = .35             # the same for a card that left the shop
+SLOTS_AT = (0, .235, .032, .74)      # my item bench
+ITEMS_SAME = 6         # seconds between two looks for items when nothing changes under the health bars
+ITEMS_REST = 4         # seconds between two looks for items in a fight
+FOE = 6                # seconds between two looks for the name of whom I fight, at most
+AGAIN = 12             # seconds text is looked for only where it was, as long as nothing else there changes
 REST = .5              # seconds between two looks at the player list, bench and augments
 HOLDING = .0211        # an item lifts the bar this much
 NOT_NAMES = {"planning", "combat", "overtime", "victory", "defeat", "carousel", "buyxp",
@@ -155,6 +164,35 @@ def free_sign(a):
     return bool(blue[_HELMET].mean() - blue[~_HELMET].mean() > .3)
 
 
+def ashen(a, y, ringed=False):
+    """Is this row of the player list somebody who is out? His picture is grey then, and the red ring of
+    his health is gone. y: fraction of the height. ringed: a grey picture with the ring still there instead,
+    so somebody alive whose own picture is grey."""
+    h, w = a.shape[:2]
+    cut = lambda up, left, right: a[max(0, int((y - up) * h)):int((y + up) * h), int(w - left * h):int(w - right * h)].astype(int)
+    p, ring = cut(.014, .053, .025), cut(.026, .066, .010)
+    red = (ring[..., 0] > 75) & (ring[..., 0] > 1.7 * ring[..., 1]) & (ring[..., 0] > 1.7 * ring[..., 2])      # also on a dimmed screen
+    return bool(p.size) and np.ptp(p, axis=2).mean() < 15 and p.mean() > 50 and p.mean(2).std() > 20 and (red.sum() > 2e-4 * h * h if ringed else red.sum() < 2e-5 * h * h)
+
+
+class Hid(int):
+    """The stars of a bar whose left end is covered, by my name plate say: the mark can't be seen."""
+
+
+def behind_plate(p, x, end, y, h):
+    """Is this piece of green the right end of a full health bar, the rest behind a name plate?
+    The plate has a thin grey border that stands out above and below the bar."""
+    k, y = h / 900, int(y + .5)
+    rows = p[max(0, y - round(5 * k)):y + round(5 * k) + 1]
+    for c in range(max(0, x - round(4 * k) - 1), x):
+        line = rows[:, c]
+        if ((line > 55) & (line < 165)).all(1).mean() > .8 and (np.ptp(line, axis=1) < 40).mean() > .8:
+            inside = p[max(0, y - round(3 * k)):y + round(3 * k) + 1, max(0, c - round(6 * k)):max(0, c - round(2 * k))]
+            after = p[y - 1:y + 2, end + round(4 * k):end + round(9 * k)]      # hurt: the bar goes on, in black
+            return bool(inside.size and after.size and inside.max(2).mean() < 60 and after.max(2).mean() > 45)
+    return False
+
+
 def health_bars(a):
     """My champions by their health bars: ({place on the bench: height}, number
     on the board, {stars: number on the board}, [(x, y, stars, place on the
@@ -172,16 +210,22 @@ def health_bars(a):
     seats, ranks, where = {}, Counter(), []
     _, _, boxes, middle = cv2.connectedComponentsWithStats(mask, connectivity=4)
     for (x, y, bw, bh, area), (_, cy) in list(zip(boxes, middle))[1:]:
-        if not (.053 < bw / h < .062 and .0018 < bh / h < .0075 and area > .6 * bw * bh):
-            continue                             # full bars only: nobody is hurt before a fight
+        if not (.0018 < bh / h < .0075 and area > .6 * bw * bh and .009 < bw / h < .062):
+            continue
         left, mid = float(x + x0 - w / 2) / h, float(cy + top + .5) / h
+        if bw / h <= .053:                       # full bars only: nobody is hurt before a fight
+            if not behind_plate(p, x, x + bw, cy, h):
+                continue
+            left += float(bw / h - .0575)        # my own name plate covers the rest
         k = round((left + .531) / .1115)
+        n = rank_mark(p, x, cy, h) if bw / h > .053 else 1
+        n = Hid(n) if n == 1 and bw / h < SHORT else n
         if mid < .625:
-            ranks[rank_mark(p, x, cy, h)] += 1
-            where.append((left + .0285, mid, rank_mark(p, x, cy, h), None))
+            ranks[n] += 1
+            where.append((left + .0285, mid, n, None))
         elif 0 <= k <= 8 and abs(left + .531 - .1115 * k) < .02:
-            seats[k] = round(mid + 10 * (rank_mark(p, x, cy, h) - 1), 4)
-            where.append((left + .0285, mid, rank_mark(p, x, cy, h), k))
+            seats[k] = round(mid + 10 * (n - 1), 4)
+            where.append((left + .0285, mid, n, k))
     return seats, sum(ranks.values()), dict(ranks), where
 
 
@@ -197,9 +241,10 @@ def marks_of(a, places):
         mask = ((g > 130) & (g * 5 > r * 9) & (g * 5 > b * 9)).astype(np.uint8)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((1, max(3, int(.006 * h)) | 1), np.uint8))
         _, _, boxes, middle = cv2.connectedComponentsWithStats(mask, connectivity=4)
-        bars = [(bx, cy) for (bx, _, bw, bh, area), (_, cy) in list(zip(boxes, middle))[1:]
+        bars = [(bx, cy, bw) for (bx, _, bw, bh, area), (_, cy) in list(zip(boxes, middle))[1:]
                 if .053 < bw / h < .062 and .0018 < bh / h < .0075 and area > .6 * bw * bh]
-        out.append(rank_mark(p, *bars[0], h) if len(bars) == 1 else None)
+        n = rank_mark(p, *bars[0][:2], h) if len(bars) == 1 else None
+        out.append(None if n == 1 and bars[0][2] / h < SHORT else n)
     return out
 
 
@@ -767,6 +812,7 @@ class Game:
             self.opponents = {}      # name -> {traits, seen, next, dead}
             self.upgrades = {}              # name -> {champion: stars} from the game's notes
             self.foes = {}                   # name -> what I saw of him in fights and on his board
+            self.glimpses, self.fighting = {}, (None, None)      # the same, this round and not sure yet; (round, whom I fight)
             self.owner = "me"        # whose board is on screen
             self.last = None
             self.shown = None        # the panel stored last
@@ -808,7 +854,12 @@ class Game:
             self.offered, self.passed = {}, {}   # champion a swap offers -> since which round; those he left out
             self.other = {"locked": None, "name": None, "since": 0.0, "shown": False, "left": {}}   # what fits better
             self.off_board = {}      # champion with items -> since when the board seems to be without him
+            self.born_grey = {}      # {name: (first, last)} with a grey picture inside a red ring: alive, his own picture is grey
+            self.listed = {}         # who fought for me last, and with how many stars
+            self.blank_on = 0        # champions on my board I can't name
+            self.kept = set()        # champions whose row of items is covered: theirs all the same
             self.proven, self.claims = {}, {}    # champion -> items I saw on him by his looks; (he, another name) -> since when, last
+            self.foes_at = 0.0      # when an enemy was last on my board
             self.wears_at = {}       # champion -> place and stars when I last saw items on him
             self.second = {}         # second carry and second tank shown last
             self.told_builds = {}    # champion -> items the window shows for this comp
@@ -846,21 +897,80 @@ class Game:
                         for x in self.names):
                     self.names.append(n)
 
-    def see_them(self, who, found):
-        """Opponents' champions seen in one picture, [(champion, stars)]. What two pictures of
-        a round agree on replaces what I saw of that player before: he may have sold."""
+    def see_them(self, who, found, now=None):
+        """Opponents' champions seen in one picture, [(champion, stars, how sure)]. who: None in a fight
+        until his name is read. What is sure enough by now replaces what I saw of that player before."""
         with self.lock:
-            rec = self.foes.setdefault(who, {"round": None, "n": Counter(), "stars": {}, "units": {}})
-            if rec["round"] != self.stage:
-                rec.update(round=self.stage, n=Counter(), stars={})
-            for champ, stars in dict(sorted(found, key=lambda f: f[1])).items():
-                rec["n"][champ] += 1
-                rec["stars"].setdefault(champ, Counter())[stars] += 1
-            # Stars count once enough pictures show them: one misread mark made a 1-star nine copies
-            enough = lambda c, s: sum(n for x, n in rec["stars"][c].items() if x >= s) >= enemies.LOOKS + (s == 3)
-            sure = {c: max(s for s in (1, 2, 3) if s == 1 or enough(c, s)) for c, n in rec["n"].items() if n >= enemies.LOOKS}
-            if sure:
-                rec["units"] = sure
+            if who is None and self.fighting[0] == self.stage:
+                who = self.fighting[1]
+            g = self.glimpses.get(who)
+            if g is None or g["round"] != self.stage:
+                g = self.glimpses[who] = {"round": self.stage, "looks": {}, "n": 0}
+            g["n"] += 1
+            now = now or g["n"] * 2. * enemies.NEAR            # no time given: a picture of its own
+            for champ, stars, *p in found:
+                g["looks"].setdefault(champ, []).append((now, p[0] if p else enemies.SURE, stars))
+            if who is not None:
+                self._believe(who)
+
+    def facing(self, who):
+        """The name of the one I'm fighting this round. What I saw so far was his."""
+        with self.lock:
+            if self.fighting == (self.stage, who):
+                return
+            self.fighting, g = (self.stage, who), self.glimpses.pop(None, None)
+            if g and g["round"] == self.stage:
+                old = self.glimpses.get(who)
+                if old and old["round"] == self.stage:
+                    for champ, looks in old["looks"].items():
+                        g["looks"].setdefault(champ, []).extend(looks)
+                self.glimpses[who] = g
+                self._believe(who)
+
+    def _believe(self, who):
+        """Names for that player: who was seen clearly, or often enough."""
+        g, rec = self.glimpses[who], self.foes.setdefault(who, {"units": {}})
+        sure = {}
+        for champ, looks in g["looks"].items():
+            if enemies.believed([(t, p) for t, p, _ in looks]):
+                # Stars count once enough pictures show them: one misread mark made a 1-star nine copies
+                enough = lambda s: sum(x >= s for _, _, x in looks) >= enemies.LOOKS + (s == 3)
+                sure[champ] = max(s for s in (1, 2, 3) if s == 1 or enough(s))
+        if sure:
+            if g.get("had") is None:             # what his damage list said is worth keeping for a while
+                g["had"] = rec["units"] if rec.get("listed") and self.stage and self.stage[0] - rec["listed"][0] < 2 else {}
+            rec["units"] = {**g["had"], **sure}
+
+    def see_my_list(self, found):
+        """Who fought for me last, [(champion, stars)], from my own damage list. It can be a shop visit
+        old, so it only fills in what I don't see: copies I missed, or who stands there without a name."""
+        with self.lock:
+            if len(found) < 4 or self.owner != "me" or self.unsure:
+                return
+            self.listed = dict(found)
+            on = (self.team or set()) | self.there
+            for k, s in found:
+                u, at = self.units.get(k), self.where.get(k)
+                if u and not u["manual"] and k in on and s > stars(u["count"]) and not (at and at[2] < s):
+                    u["count"] = 3 ** (s - 1)
+                    self.lower.pop(k, None)
+                elif not u and self.blank_on and k not in self.removed and k not in self.left and self._shows(k) \
+                        and all(t in self.my_traits for t in self.static["champions"][k]["traits"]):
+                    self.units[k] = {"count": 3 ** (s - 1), "items": [], "carry": None, "role": None, "manual": False, "auto": False}
+                    self.misses[k] = 0
+
+    def see_list(self, who, found, health=None):
+        """All who fought for that player, [(champion, stars)], from the damage list. Nothing is guessed there."""
+        with self.lock:
+            if len(found) >= 3 and self.stage:
+                rec = self.foes.setdefault(who, {"units": {}})
+                rec.update(units=dict(found), listed=self.stage)
+                if who in self.glimpses:
+                    self.glimpses[who]["had"] = dict(found)
+            if health is not None and health <= 0:
+                self.gone[who] = 8
+                o = self.opponent(who)
+                o["dead"] = o["auto_dead"] = True
 
     def see_upgrades(self, notes):
         """Somebody else's new 2 or 3-star, as the game announced it."""
@@ -1398,6 +1508,10 @@ class Game:
                or gone and c > self.units[k]["count"] and not self.units[k]["manual"] and not fresh(k)}
         # A face that clearly shows somebody I own is no misreading, whoever else is out of sight
         odd -= {k for k in odd if k in self.units and max(b.get("far", 9) for b in bars if b["name"] == k) <= .6}
+        # nor one that fairly clearly does, with a clear one beside him and everybody else only not recognised
+        if len(gone) <= sum(not b["name"] for b in bars):
+            far = {k: sorted(b.get("far", 9) for b in bars if b["name"] == k) for k in odd}
+            odd -= {k for k, f in far.items() if k in self.units and len(f) > 1 and f[0] <= .6 and f[-1] <= CLEAR}
         self.odd = {k: self.odd.get(k, now) for k in odd}
         # The program doesn't know every face, and takes one it doesn't know for the
         # nearest it does. So somebody my shop never had needs a clear match, and one
@@ -1495,6 +1609,7 @@ class Game:
             # The mark is the game's own word, so it wins over the copies I counted: after a
             # moment, as a face can be named wrong
             known = lambda k: self.units[k]["count"] if k in self.units else 9
+            bars = [{**b, "stars": stars(self.units[b["name"]]["count"])} if isinstance(b["stars"], Hid) and b["name"] in self.units else b for b in bars]
             gold = {b["name"] for b in bars if b["name"] and b["stars"] == 3 and known(b["name"]) < 9}
             less = {b["name"] for b in bars if b["name"] and b["stars"] < 3 and b["seat"] is None}
             self.golden = {k: self.golden.get(k, now) for k in {*gold, *self.golden} - less if k in self.units}
@@ -1551,6 +1666,7 @@ class Game:
                         bars[i] = {**bars[i], "name": k if one else "?", "is": k}
                     board, blank = [b for b in bars if b["seat"] is None], [b for b in bars if not b["name"]]
             could = lambda k: any(k not in b["isnt"] for b in blank)
+            self.blank_on = sum(not b["name"] for b in board)
             # Fewer bars than my level has places, and traits nobody in sight accounts for:
             # somebody stands behind a name plate. Then there is no free spot
             on = {b.get("is") or b["name"] for b in board}
@@ -1558,7 +1674,9 @@ class Game:
             open_traits = self._lack(on - {None, "?"})
             hidden, lack = set(), {} if None in on or len(board) >= self.room else open_traits
             if lack:
-                own = [k for k in self.units if k not in on and self._shows(k) == lack]
+                # All of his copies on the bench, or sold: then it isn't him but an emblem
+                seated = lambda k: sees.get(k, 0) >= self.units[k]["count"] or k not in sees and self._paid_out(k, now)
+                own = [k for k in self.units if k not in on and self._shows(k) == lack and not seated(k)]
                 hidden = set(own) if len(own) == 1 else set() if own else self._hidden(
                     [k for k in self.units if k not in sees and self._shows(k)], lack, self.room - len(board))
                 own = own or hidden
@@ -1609,8 +1727,11 @@ class Game:
             for k in [k for k, u in self.units.items() if k not in sees and not u["manual"] and self.got.get(k, 0) < now - 2.5]:
                 # He has only 2-stars, or only the 3-star: a bar with one star isn't his
                 paid = self._paid_out(k, now)
-                whole = self.units[k]["count"] >= 3 and self.units[k]["count"] % 3 == 0
+                whole = self.units[k]["count"] >= 3 and self.units[k]["count"] % 3 == 0 and self.listed.get(k) != 1     # my damage list says else
                 maybe = any(k not in b["isnt"] and not (whole and b.get("stars") == 1) for b in blank)
+                # He fought for me last, with the stars of a bar on my board I can't name, and nobody else explains his traits
+                maybe = maybe or not paid and all(t in open_traits for t in self.static["champions"][k]["traits"]) and any(
+                    not b["name"] and b["stars"] == self.listed.get(k) for b in board)
                 # Hardly anybody has a name: they are just walking back from a fight, say
                 if (maybe or named * 2 < len(bars)) and not paid or k in there or self._behind(k, open_traits, named, now):
                     self.unseen.add(k)
@@ -1935,14 +2056,14 @@ class Game:
             if self.health_n >= (2 if self.health is None or health <= self.health else 6):
                 self.health, self.health_at = health, at
 
-    def see_alive(self, seen, out):
+    def see_alive(self, seen, out, ashen=()):
         """Knocked-out players: 0 health, or missing from the list for long.
-        seen: names on the list now; out: those with 0 health."""
+        seen: names on the list now; out: those with 0 health; ashen: whose picture is grey, which is certain."""
         with self.lock:
             if not seen:                         # the list is not on screen
                 return
             for n in self.names:
-                self.gone[n] = 0 if n in seen and n not in out else self.gone[n] + (4 if n in out else 1)
+                self.gone[n] = 0 if n in seen and n not in out and n not in ashen else self.gone[n] + (8 if n in ashen else 4 if n in out else 1)
                 o = self.opponents.get(n)
                 if self.gone[n] >= 8:
                     o = self.opponent(n)
@@ -2017,6 +2138,7 @@ class Game:
                 if t - self.fewer[0] < (FEWER if groups else NONE):
                     return
             self.fewer = 0.0, 0.0
+            self.foes_at = t if enemies else self.foes_at
             units, ch, pairs = self.fielded(), self.static["champions"], []
             if self.team:                        # items show on the board, not on the bench
                 units = {k: u for k, u in units.items() if k in self.team} or units
@@ -2055,6 +2177,10 @@ class Game:
                     # Between fights he stands where he stood when I knew it was him
                     if marks[i] and not enemies and self._same_place(self.wears_at.get(k), places[i], marks[i]):
                         fit += 15
+                    # A row he was recognised with, or that was his when the fight began, doesn't
+                    # change hands because somebody else could use it better
+                    if sorted(g) == sorted(u["items"]):
+                        fit += 15 if self.proven.get(k) == sorted(g) else 9 if t - self.foes_at < 45 else 0
                     if isnt[i] and k in isnt[i] and not u["manual"]:
                         fit -= isnt[i][k]
                     pairs.append((fit, i, k))
@@ -2076,10 +2202,18 @@ class Game:
                 for k in gold:
                     if t - self.gold_row[k] >= GOLDEN and not self.units[k]["manual"]:
                         self.units[k]["count"] = max(9, self.units[k]["count"])
+            rows, had = Counter(x for g in groups for x in g), Counter(x for u in self.units.values() for x in u["items"])
             for k, u in self.units.items():
-                if sorted(u["items"]) != sorted(given.get(k, [])):
+                # Something covers his row. Items don't come off by themselves: they are his until
+                # they hang on somebody else or lie on my bench
+                part = k not in given or k not in sure and k in self.kept and Counter(given[k]) < Counter(u["items"])
+                lost = Counter(u["items"]) - Counter(given.get(k, []))
+                keep = part and u["items"] and self.proven.get(k) == sorted(u["items"]) and not any(
+                    rows[x] >= had[x] or x in (self.bench_try or ()) for x in lost)
+                if not keep and sorted(u["items"]) != sorted(given.get(k, [])):
                     u["items"] = list(given.get(k, []))
                 u["seen_items"] = k in given
+                self.kept = self.kept | {k} if keep else self.kept - {k}
 
     def see_emblems(self, rows, plain=(), now=None):
         """rows: [(champion or None, does he wear nothing else)] for each emblem seen on my
@@ -2172,7 +2306,7 @@ class Game:
             u = self.units[k]
             if sorted(u["items"]) != sorted(g):
                 for j, x in self.units.items():
-                    if j not in sure and x.get("seen_items") and sorted(x["items"]) == sorted(g):
+                    if j not in sure and (x.get("seen_items") or j in self.kept) and sorted(x["items"]) == sorted(g):
                         x["items"], x["seen_items"] = [], False
                 # New on him, not built just now, and somebody unnamed misses it: it was moved
                 bare = [Counter(o) for o in groups if o not in sure.values()]
@@ -2181,8 +2315,14 @@ class Game:
                         continue
                     rest = [o for j, o in self.units.items() if j not in sure and x in o["items"]
                             and any(b < Counter(o["items"]) and b[x] < o["items"].count(x) for b in bare)]
+                    # or there is no row of his at all: this is where his item went
+                    rest = rest or [o for j, o in self.units.items() if j not in sure and x in o["items"]]
                     if rest and sum(o["items"].count(x) for o in self.units.values()) >= seen[x]:
+                        j = next(j for j, o in self.units.items() if o is rest[0])
+                        whole = self.proven.get(j) == sorted(rest[0]["items"])
                         rest[0]["items"].remove(x)
+                        if whole:
+                            self.proven[j] = sorted(rest[0]["items"])
                 u["items"] = list(g)
             u["seen_items"] = True
 
@@ -2414,17 +2554,21 @@ class Reader:
 
     def __init__(self, static, threads=None):
         from rapidocr import RapidOCR
+        textmem.no_spinning()
         self.ocr = RapidOCR(params={
             "EngineConfig.onnxruntime.intra_op_num_threads": threads or max(2, min(4, (os.cpu_count() or 4) // 4)),
             "Global.log_level": "error",
             # our crops are already enlarged; the default would blow them up again
             "Det.limit_type": "max", "Det.limit_side_len": 1280})
+        textmem.remember(self.ocr)
         self.steps, self.health = static["traits"], None
         self.pool, self.stars = ThreadPoolExecutor(4), static.get("starTraits", ())
         self.last_health = 100
+        self.found, self.slow_at = {}, {}        # where text was: {part: (when, lines, picture)}; when I last looked the slow way
         self.cards = {}                          # augment cards on screen: name -> its picture
         self.icons, self.at_zero = None, []      # icons arrive later, from a download
         self.shop_row = None                     # (top, bottom) of the name row
+        self.row_was = None                      # the last one that was found
         self.money_at = None                     # window size in which quick_money works
         self.more = 0                            # "2+": traits the list has no room for
         self.traits = {norm(t): t for t in static["traits"]}
@@ -2449,7 +2593,12 @@ class Reader:
         return part.resize((max(1, int(part.width * k)), max(1, int(part.height * k))),
                            Image.LANCZOS)
 
-    def lines(self, img):
+    def lines(self, img, small=1):
+        """small: look for text in a picture this much smaller, which is a lot less work. It is still
+        read in the full one."""
+        det = self.ocr.text_det
+        if isinstance(det, textmem.Finder):
+            det.small = small
         r = self.ocr(np.asarray(img.convert("RGB"))[:, :, ::-1],
                      use_det=True, use_cls=False, use_rec=True)
         if r is None or r.txts is None:
@@ -2458,6 +2607,29 @@ class Reader:
         for text, box in zip(r.txts, r.boxes):
             xs, ys = [p[0] for p in box], [p[1] for p in box]
             out.append((text, min(xs), min(ys), max(xs), max(ys)))
+        return out
+
+    def lines_again(self, what, part, small=1):
+        """Like lines, for a part that is looked at all match long. Finding out where the text is takes
+        longest, and it mostly is where it was: then only those places are read."""
+        a, now, old = np.asarray(part.convert("RGB")), time.time(), self.found.get(what)
+        thumb = cv2.resize(a, (max(1, a.shape[1] // 4), max(1, a.shape[0] // 4)), interpolation=cv2.INTER_AREA)
+        if old and now - old[0] < AGAIN and old[2].shape == thumb.shape:
+            diff = np.abs(old[2].astype(np.int16) - thumb).max(2) > 40
+            for _, x0, y0, x1, y1 in old[1]:
+                diff[max(0, int(y0 / 4) - 1):int(y1 / 4) + 2, max(0, int(x0 / 4) - 1):int(x1 / 4) + 2] = False
+            if diff.sum() <= 2:                  # nothing new beside the texts
+                out, same = [], 0
+                for text, x0, y0, x1, y1 in old[1]:
+                    r = self.ocr(a[max(0, int(y0)):int(y1) + 1, max(0, int(x0)):int(x1) + 1, ::-1], use_det=False, use_cls=False, use_rec=True)
+                    new = r.txts[0].strip() if r is not None and r.txts else ""
+                    same += norm(new) == norm(text)
+                    if new:
+                        out.append((new, x0, y0, x1, y1))
+                if same >= .6 * len(old[1]):
+                    return out
+        out = self.lines(part, small)
+        self.found[what] = now, out, thumb
         return out
 
     def number(self, img, box, top=15):
@@ -2587,7 +2759,10 @@ class Reader:
         part = self.crop(img, SHOP)
         slots, scale = [None] * SHOP_SLOTS, part.width / (SHOP[2] - SHOP[0])
         step = SHOP_PITCH * scale
-        if self.shop_row is None or self.shop_row[3] != img.size:
+        lost = self.shop_row is None or self.shop_row[3] != img.size
+        if lost and self.row_was and self.row_was[3] == img.size and not self.may("shop"):
+            self.shop_row, lost = self.row_was, False      # most likely it is where it was
+        if lost:
             rows = []
             for text, x0, y0, x1, y1 in self.lines(part):
                 if match(text, self.champs):
@@ -2602,6 +2777,7 @@ class Reader:
             start = min(SHOP_STARTS, key=misfit)
             rows.sort()
             self.shop_row = (*rows[len(rows) // 2][:2], (start - SHOP[0]) * scale, img.size)
+        self.row_was = self.shop_row
         y0, y1, first, _ = self.shop_row
         pad = (y1 - y0) * 0.15
         for i in range(SHOP_SLOTS):
@@ -2695,7 +2871,18 @@ class Reader:
         level, xp, gold, empty = self._money(img)
         if empty:
             return None, None, None              # the whole bar is hidden
-        return (level, xp, gold) if None not in (level, xp, gold) else self.read_money(img)
+        if None in (level, xp, gold) and self.may("money"):
+            return self.read_money(img)
+        return level, xp, gold
+
+    def may(self, what, every=.6):
+        """Is it time for the slow way again? When something covers the text, it finds nothing either,
+        and trying with every picture is most of the work there is."""
+        now = time.time()
+        if now - self.slow_at.get(what, 0) < every:
+            return False
+        self.slow_at[what] = now
+        return True
 
     def _money(self, img):
         """(level, xp, gold, is there nothing at all) from their fixed places."""
@@ -2733,7 +2920,7 @@ class Reader:
         """Titles of the three cards on the augment choice screen."""
         part = self.crop(img, AUGMENTS)
         self.cards, places = {}, augments.card_pictures(np.asarray(img))
-        cols, lines = [[], [], []], self.lines(part)
+        cols, lines = [[], [], []], self.lines_again("augments", part)
         for line in lines:
             cols[min(2, int((line[1] + line[3]) / 2 / part.width * 3))].append(line)
         out = []
@@ -2775,10 +2962,10 @@ class Reader:
         part = self.crop(img, PLAYERS)
         top, height = PLAYERS[1], PLAYERS[3] - PLAYERS[1]
         out = []
-        lines = self.lines(part)
+        lines = self.lines_again("players", part, .6)
         self.upgrades = self.read_upgrades(part, lines)
         lines = [l for l in lines if not any(l[0] == u[3] for u in self.upgrades)]
-        self.health, self.panel = self.find_health(lines, part.width), None
+        self.health, self.panel, self.facing = self.find_health(lines, part.width), None, None
         if self.health is None and self.last_health <= 35:
             self.health = self.small_health(part)
         if self.health is not None:
@@ -2786,14 +2973,23 @@ class Reader:
         damage = next((l for l in lines if re.match(r"damage|healing|shield", l[0].strip(), re.I)), None)
         if damage:                               # one player's damage numbers cover the list
             self.health = None
-            who = [l for l in lines if l[4] <= damage[2] + 6 and len(norm(l[0])) >= 3]
+            who = [l for l in lines if l[4] <= damage[2] + (damage[4] - damage[2]) * .6 and len(norm(l[0])) >= 3]
             arrow = [t.strip() for t, *_ in self.lines(self.crop(img, ARROW))]
+            # Folded open, the list of whom I fought last stands left of mine, with name and health
+            self.facing, rows = None, [l for l in lines if re.match(r"damage|healing|shield", l[0].strip(), re.I)]
+            left = [l for l in who if l[1] < part.width * .35]
+            if len(rows) > 1 and left and min(l[1] for l in rows) < part.width * .35:
+                his = [l[0].strip() for l in lines if re.fullmatch(r"-?\d{1,3}", l[0].strip()) and l[4] < left[-1][2] and l[1] < part.width * .5]
+                self.facing = left[-1][0], int(his[0]) if len(his) == 1 else None
             if who and len(arrow) == 1 and re.fullmatch(r"\d{1,3}", arrow[0]) and int(arrow[0]) <= 100:
                 self.panel = who[-1][0], int(arrow[0])
             return []
         # rows with 0 health, as y fractions
         self.at_zero = [top + (l[2] + l[4]) / 2 / part.height * height for l in lines
                         if l[0].strip() in ("0", "O") and l[1] > part.width * .7]
+        # who still has health: the number stands alone or is read as one with the name
+        self.alive_at = [top + (l[2] + l[4]) / 2 / part.height * height for l in lines
+                         if (re.fullmatch(r"[1-9]\d{0,2}", l[0].strip()) and l[1] > part.width * .7) or re.search(r"\D\s+[1-9]\d{0,2}$", l[0])]
         # the names all end at the same x; damage numbers and tooltips do not
         words = [l[3] for l in lines if len(norm(l[0])) >= 3 and not norm(l[0]).isdigit()
                  and not re.search(r"\s+\d{1,3}$", l[0])]
@@ -2809,9 +3005,13 @@ class Reader:
                     and abs(l[2] + l[4] - y0 - y1) < (y1 - y0) * 1.6 for l in lines)
                 out.append((t, top + (y0 + y1) / 2 / part.height * height, near))
         # An open champion panel covers the list and has text of its own
-        if sum(near for *_, near in out) * 2 < len(out):
+        if sum(near for *_, near in out) * 2 < len(out) and sum(self.grey(np.asarray(img), y) for _, y, _ in out) < 2:
             return []
         return [(t, y) for t, y, _ in out if not match(t, self.traits, .95)]
+
+    def grey(self, a, y):
+        """Is this row somebody who is out? Some living players have a grey picture of their own."""
+        return ashen(a, y) and not any(abs(y - z) < .02 for z in self.alive_at)
 
     def read_upgrades(self, part, lines):
         """[(player, champion, stars, champion text)] from the notes the game puts over the
@@ -2854,7 +3054,7 @@ class Reader:
     def read_board_names(self, img):
         """Player names above the little legends, as (texts that look like one)."""
         out = []
-        for l in self.lines(self.crop(img, BOARD)):
+        for l in self.lines(self.crop(img, BOARD), .6):      # as good at this size, in 95 pictures
             t, n = l[0].strip(), norm(l[0])
             if (3 <= len(n) and len(t) <= 22 and not re.search(r"[/:%.,!?]|\d{4}", t)
                     and not n.isdigit() and n not in NOT_NAMES and not match(t, self.traits) and not match(t, self.champs)):
@@ -2964,7 +3164,7 @@ class Window:
             self.covered_ok = True
             return img
         s = self.mss.grab({"left": x, "top": y, "width": w, "height": hh})
-        return Image.frombytes("RGB", s.size, s.bgra, "raw", "BGRX")
+        return capture.picture(np.frombuffer(s.bgra, np.uint8).reshape(s.size[1], s.size[0], 4))
 
     def front(self):
         """Is the game or the helper the window in use? Otherwise something
@@ -2993,8 +3193,11 @@ class Window:
 
 class Watcher:
     def __init__(self, game, debug_dir):
-        self.eyes, self.watched = enemies.Eyes(), 0.0
-        self.asked_in = 0
+        self.eyes, self.watched, self.round, self.portraits = enemies.Eyes(), 0.0, (None, 0.0), None
+        self.fight = 0                           # how many red health bars there are
+        self.asked_in, self.foe = 0, None        # foe: (round, when I last looked for his name, when to look again)
+        self.under = None                        # what was under my health bars then, and what was read there
+        self.items_at = 0.0                      # when items were last looked for
         self.asked = Counter()                   # shop cards looked at for Collab
         self.game, self.debug_dir = game, debug_dir
         self.status, self.players, self.want_debug = "Starting", [], False
@@ -3045,6 +3248,14 @@ class Watcher:
             ctypes.WinDLL("shcore").SetProcessDpiAwareness(2)
         except OSError:
             pass
+        try:                                     # the game always goes first
+            kernel = ctypes.WinDLL("kernel32")
+            kernel.GetCurrentProcess.restype = ctypes.c_void_p
+            kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x4000)      # below normal
+        except (OSError, AttributeError):
+            pass
+        cv2.setNumThreads(1)                     # handing out such small pieces of work costs more than it saves
         threading.Thread(target=self._scan, daemon=True).start()
         threading.Thread(target=self._mouse, daemon=True).start()
 
@@ -3104,8 +3315,21 @@ class Watcher:
         if reader.icons and rnd and rnd[0] >= 2 and rnd[1] == 4:
             g.see_carousel(reader.icons.carousel(np.asarray(img)[:, :, ::-1]), rnd)
         if reader.icons and not self.elsewhere(img):
-            a = np.asarray(img)
-            groups, enemies = reader.icons.equipped(a[:, :, ::-1])
+            a, now = np.asarray(img), time.time()
+            # A fight: nobody gets items there, and looking for them is a lot of work
+            if now - self.items_at < ITEMS_REST and len(red_bars(a)) > 1:
+                return
+            # As long as the same bars are there and nothing changes right under them, nobody's items do
+            h, mid, rows = a.shape[0], a.shape[1] / 2, {}
+            for x, y, *_ in health_bars(a)[3]:
+                left, up = int(mid + (x - .045) * h), int((y + .003) * h)
+                rows[round(x * 100), round(y * 100)] = a[up:up + int(.03 * h), max(0, left):left + int(.1 * h)]
+            if (self.under and now - self.items_at < ITEMS_SAME and rows.keys() == self.under[0].keys()
+                    and not any(changed(self.under[0][k], rows[k]) for k in rows)):
+                (groups, enemies), reader.icons.places, reader.icons.badges = self.under[1:]
+            else:
+                groups, enemies = reader.icons.equipped(a[:, :, ::-1])
+                self.items_at, self.under = now, (rows, (groups, enemies), reader.icons.places, reader.icons.badges)
             if not self.away:
                 badges = getattr(reader.icons, "badges", ())
                 whose = None if enemies or not groups else self.wearers(a, reader.icons.places)
@@ -3217,6 +3441,8 @@ class Watcher:
         if still and not turned and self.traits is not None and now - self.read_at < 4:
             return g.see_board(self.traits, True, now, self.more)
         fast = None if self.slow else reader.quick_traits(img)
+        if fast is None and not turned and not self.slow and self.traits is not None and not reader.may("traits", .4):
+            return False                         # covered, and looked at the slow way a moment ago
         if fast is None or still:                # an unchanged picture: time to double-check
             full = reader.read_traits(img)
             if fast is None or set(full) - set(fast):      # same names: the fast one counts better
@@ -3284,23 +3510,43 @@ class Watcher:
             g.see_sign(free_sign(np.asarray(img)))
 
     def watch_them(self, img, reader):
-        """Whom I'm fighting or looking at, and who stands there. No click needed."""
+        """Whom I'm fighting: the name above the other little legend. No click needed."""
         g, now = self.game, time.time()
-        if now - self.watched < .7 or self.eyes is False:
+        if now - self.watched < .7:
             return
-        self.watched, a = now, np.asarray(img)
-        if not enemies.red_bars(a):
+        self.watched = now
+        self.fight = len(enemies.red_bars(np.asarray(img)))
+        if self.fight < 2 or self.calm() or self.elsewhere(img) or g.fighting[0] == g.stage:
+            return                               # it's the same one for the whole fight
+        last = self.foe if self.foe and self.foe[0] == g.stage else (g.stage, 0.0, .75)
+        if now - last[1] < last[2]:
             return
-        who = g.owner if g.owner != "me" and not g.unsure else None
-        if not self.elsewhere(img) or who is None:   # a fight: the name above the other little legend
-            names = self.whose(self.cached(img, BOARD, reader.read_board_names)) - {"me"}
-            who = names.pop() if len(names) == 1 else None
+        names = self.whose(reader.read_board_names(img)) - {"me"}
+        who = names.pop() if len(names) == 1 else None
         if who in g.names:
-            try:
-                g.see_them(who, self.eyes.look(a))
-            except Exception:                    # no network here: the rest must go on
-                traceback.print_exc()
-                self.eyes = False
+            g.facing(who)
+        self.foe = g.stage, now, min(FOE, 2 * last[2])       # no name to be seen: less and less often
+
+    def calm(self):
+        """Nobody to fight now: creeps, or the round is so new that red bars are left from the last fight."""
+        rnd, now = self.game.stage, time.time()
+        if rnd != self.round[0]:
+            self.round = rnd, now
+        return not rnd or rnd[0] == 1 or rnd[1] == 7 or now - self.round[1] < 8
+
+    def spot_them(self, img):
+        """Who stands on the other side, in a fight or on a board I look at."""
+        g, away = self.game, self.elsewhere(img)
+        who = g.owner if away and g.owner != "me" and not g.unsure else None
+        if self.eyes is False or away and who not in g.names or not away and self.calm():
+            return
+        try:
+            found = self.eyes.look(np.asarray(img))
+            if found:
+                g.see_them(who, found, time.time())
+        except Exception:                        # no network here: the rest must go on
+            traceback.print_exc()
+            self.eyes = False
 
     def elsewhere(self, img):
         """Is somebody else's board on screen, or was it in this picture?"""
@@ -3337,6 +3583,17 @@ class Watcher:
             if panel and g.my_panel(*panel):
                 health = panel[1]
             g.see_health(health)
+            facing = getattr(reader, "facing", None)
+            name = facing and match(facing[0], {norm(n): n for n in g.names}, .75)
+            if name or panel:
+                try:
+                    self.portraits = self.portraits or portraits.Portraits()
+                    if name:
+                        g.see_list(name, self.portraits.look(np.asarray(img)), facing[1])
+                    if panel and g.my_panel(*panel):
+                        g.see_my_list(self.portraits.look(np.asarray(img), portraits.MINE))
+                except Exception:
+                    traceback.print_exc()
             if g.health is not None:
                 reader.last_health = g.health    # what I believe, not what was last read
             g.see_names([n for n, _ in found])
@@ -3346,8 +3603,12 @@ class Watcher:
                 found = [(m, y) for m, y in ((match(t, known, .7), y) for t, y in found) if m]
             if found:
                 self.players, self.players_at = found, time.time()
-                g.see_alive({m for m, _ in found}, {
-                    m for m, y in found if any(abs(y - z) < .02 for z in reader.at_zero)})
+                a = np.asarray(img)
+                out = {m for m, y in found if any(abs(y - z) < .02 for z in reader.at_zero)}
+                grey, t = {m for m, y in found if ashen(a, y, True)}, time.time()
+                g.born_grey = {m: g.born_grey.get(m, (t, t))[:1] + (t,) if m in grey else g.born_grey[m] for m in {*grey, *g.born_grey}}
+                g.see_alive({m for m, _ in found}, out, {m for m, y in found if reader.grey(a, y)}
+                            - {m for m, (first, last) in g.born_grey.items() if last - first > 30})      # who goes out right now has the ring for a moment
         # An anvil can be opened at any time, also in a fight on somebody else's board
         open_ = choosing(np.asarray(img))
         g.see_anvil(self.cached(img, CHOICE, reader.read_choice) if open_ else None)
@@ -3368,7 +3629,7 @@ class Watcher:
                 with g.lock:
                     g.taken.see_row(small, g.stage)
         if mine and reader.icons and turn in (1, 3):    # elsewhere it is their item bench
-            slots = reader.icons.bench(np.asarray(img)[:, :, ::-1])
+            slots = self.cached(img, SLOTS_AT, lambda i: reader.icons.bench(np.asarray(i)[:, :, ::-1]))
             g.see_bench(slots, components(slots) if slots else {})
         if turn == 2 and not self.split:
             self.items(img, reader)
@@ -3413,6 +3674,7 @@ class Watcher:
         threading.Thread(target=self._scan_rest, args=(second,), daemon=True).start()
         threading.Thread(target=self._scan_items, args=(second,), daemon=True).start()
         threading.Thread(target=self._scan_faces, daemon=True).start()
+        threading.Thread(target=self._scan_them, daemon=True).start()
         threading.Thread(target=self._scan_board, args=(reader,), daemon=True).start()
         while True:
             t = time.time()
@@ -3446,6 +3708,20 @@ class Watcher:
                 self.status = f"Read error: {e}"
             time.sleep(max(0.3, 1 - (time.time() - t)))
 
+    def _scan_them(self):
+        """Fights are over in half a minute, so this has its own loop."""
+        done = None
+        while True:
+            t, img = time.time(), self.now
+            try:
+                if img is not None and img is not done:
+                    self.spot_them(img)
+                    self.clock("them", t)
+                    done = img
+            except Exception as e:
+                self.status = f"Read error: {e}"
+            time.sleep(max(.3, 1 - (time.time() - t)))
+
     def _scan_faces(self):
         while True:
             t, img = time.time(), self.now
@@ -3455,7 +3731,7 @@ class Watcher:
                     self.clock("faces", t)
             except Exception as e:
                 self.status = f"Read error: {e}"
-            time.sleep(max(0.2, .4 - (time.time() - t)))
+            time.sleep(max(0.2, (1 if self.fight > 1 else .4) - (time.time() - t)))     # in a fight nobody is bought or sold on the board
 
     def _scan_board(self, reader):
         done = None

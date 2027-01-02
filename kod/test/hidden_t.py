@@ -61,6 +61,10 @@ assert said(g,r,31,8)[0]=="Stop rolling" and said(g,r,44,12)[0]=="Stop rolling" 
 g=G();T.hold_gold(g,[{"do":"Level to 8","why":""}],((5,1),7,"A"),(),77,0,50,None);z=[{"do":"Roll down to 50 gold","why":""}]
 T.hold_gold(g,z,((5,1),7,"B"),(),77,1,50,None);assert z[0]["do"]=="Roll down to 50 gold"
 g=W.Game(st);[g.see_stage((4,2),x) for x in (7,7,76,76)];assert g.level==7                    # "Lvl. 7" ran into the XP
+# Another comp suggested: nothing for a moment, then its tip, and only once a round
+g=G();z=lambda do,t,c:(lambda s:(T.hold_gold(g,s,((5,1),7,None),(),77,t,50,(20,56),c),s[0]["do"])[1])([{"do":do,"why":"Costs 36 gold, you keep 19"}])
+R,L="Roll down to 50 gold","Level to 8";assert [z(R,0,"A"),z(L,20,"B"),z(R,23,"A"),z(L,26,"B"),z(L,30,"B")]==[R]*5
+assert z(L,37,"B")==L and z(R,40,"A")==L and z(R,60,"A")==L
 # The gold of the round came in: no longer "stay"
 g=G();said(g,"Stay at 50 gold",49,0);assert said(g,"Roll down to 50 gold",62,20)[0]=="Roll down to 50 gold"
 # Near the third star: bought, and never sold for interest. Nor are copies of somebody with items
@@ -70,5 +74,5 @@ assert [b["id"] for b in ad(7,["Zoe"],{})["buy"]]==["Zoe"],ad(7,["Zoe"],{})["buy
 assert not ad(8,[],{})["sell"] and not ad(5,[],{"Zoe":["BT"]})["sell"] and ad(5,[],{})["sell"],ad(5,[],{})["sell"]
 # Opponents' stars
 g=W.Game(st);g.names=["A"];g.stage=(4,2);see=lambda s:(g.see_them("A",[("Yone",s)]),g.foes["A"]["units"])[1]
-see(1);assert see(1)=={"Yone":1} and see(3)=={"Yone":1} and see(3)=={"Yone":2} and see(3)=={"Yone":3}
+see(1);assert see(1)=={};assert see(1)=={"Yone":1} and see(3)=={"Yone":1} and see(3)=={"Yone":2} and see(3)=={"Yone":3}
 print("HIDDEN OK")

@@ -44,3 +44,14 @@ assert said("Save for level 9", 45, 30, ((5, 1), 8), (("Sett", 2),)) == "Stop ro
 assert said("Save to 50 gold", 44, 0, ((4, 2), 8)) == "Save to 50 gold"
 assert said("Save to 40 gold", 38, 1, ((4, 2), 8)) == "Save to 50 gold"
 print("HOLD OK")
+
+# "Level to" is good for any comp: another suggested one doesn't take it back
+class Held:
+    gold_tip = None
+held, level, stay = Held(), {"do": "Level to 8", "why": "you keep 30"}, {"do": "Stay at 50 gold", "why": ""}
+T.hold_gold(held, [level], ((5, 2), 7), (), 50, 0, 55, (20, 40), comp="A")
+for sec in range(1, 40):
+    now_steps = [dict(stay)]
+    T.hold_gold(held, now_steps, ((5, 2), 7), (), 50, sec, 55, (20, 40), comp="B")
+assert now_steps[0]["do"] == "Level to 8", now_steps
+print("LEVEL STAYS OK")
