@@ -34,7 +34,7 @@ import set19
 from coach import ROLL_LEVEL, coach
 import coach as coach_
 
-VERSION = "39"
+VERSION = "40"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "riot_data.json")
 DDRAGON = "https://ddragon.leagueoflegends.com"

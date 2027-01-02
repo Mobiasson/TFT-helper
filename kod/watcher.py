@@ -51,6 +51,7 @@ PLAYERS = (0.80, 0.12, 1.0, 0.82)
 ARROW = (0.93, 0.17, 0.958, 0.21)      # health of the player whose damage numbers are open
 SHOP_SLOTS = 5
 BENCH_HID = 60    # seconds a fight may hide my bench before whoever sat there is taken as sold
+SOLD_IN = 3      # seconds since my last good look at the bench within which gold tells who was sold
 HELD = 20         # seconds I look for somebody who was on my board before he counts as sold without gold for him
 FORGET = 240       # after this long off the board it was probably sold
 GRACE = 8          # seconds a champion stays listed after it seems to leave the board
@@ -785,6 +786,11 @@ class Game:
             self.absent = {}         # champion that isn't on the bench -> (since when, bench then)
             self.thin = {}           # champion whose spare copy isn't on the bench -> since when
             self.sale = {}           # maybe sold -> (bench places taken before that, when)
+            self.stood_there = 0.0, []       # the last good look: when, [(champion, stars, bench place or None)]
+            self.creature = {}       # bar on my board an augment put there: (stars, x, y) -> since when
+            self.stood_on = {}       # (champion, stars) on my board -> when last seen there
+            self.selling = None      # gold for somebody I saw: [(champion, copies left, his bench places)], when
+            self.bench_open = 0.0    # when my bench was last in sight
             self.advised = {}        # champion on my board -> spare copies the tip said to sell
             self.spare_sale = {}     # the same, once gold for it came: (copies, bench places before, when)
             self.way = {"name": None, "before": None, "since": 0, "wait": None, "round": None, "last": None}  # where I am heading
@@ -1315,6 +1321,7 @@ class Game:
     def sold(self, gain):
         """More gold in the middle of a round: a champion on the bench that is
         worth exactly this was perhaps sold, so don't count on it."""
+        self._selling(gain)
         worth = {}
         for k in self.benched & set(self.units) - self.there:
             c, n = self.static["champions"][k]["cost"], self.units[k]["count"]
@@ -1343,6 +1350,65 @@ class Game:
                     self.spare_sale[k] = p, len(self.seats), time.time()
                     return
 
+    def _selling(self, gain):
+        """Who of those I saw on my bench a moment ago is worth exactly this gold, one or up to three together.
+        They are sold for sure once their places are empty, or when a fight hides the bench before I can
+        look and there is only one way to make this gold."""
+        now, (then, bars) = time.time(), self.stood_there
+        if now - then > SOLD_IN:                 # too much can have happened since
+            return
+        worth = {}
+        # Somebody who left my board just before this look may be whom the gold is for
+        for k, n, seat in [b for b in bars if b[2] is not None] + [(k, n, None) for (k, n), t in self.stood_on.items() if now - t <= SOLD_IN]:
+            u = self.units.get(k)
+            if u and not u["manual"] and 3 ** (n - 1) <= u["count"] and self.got.get(k, 0) < then:
+                c = self.static["champions"][k]["cost"]
+                worth[k, n, seat] = c * 3 ** (n - 1) - (c > 1 < n)        # from the board too: then it isn't clear who it was
+        ways = [w for n in (1, 2, 3) for w in combinations(worth, n) if sum(worth[b] for b in w) == gain
+                and (n == 1 or all(seat is not None for *_, seat in w))]
+        if ways:
+            self.selling = ways, now
+
+    def _sold_now(self, bars):
+        """They are gone: [(champion, stars, bench place)]."""
+        for k, n, _ in bars:
+            if k in self.units and self.got.get(k, 0) < self.selling[1]:
+                left = self.units[k]["count"] - 3 ** (n - 1)
+                if left > 0:
+                    self.units[k]["count"] = left
+                else:
+                    self._forget(k)
+        self.stood_there = self.stood_there[0], [b for b in self.stood_there[1] if b not in bars]
+        self.selling = None
+
+    def _forget(self, k):
+        del self.units[k]
+        for old in (self.face_gone, self.proof, self.spot, self.sale):
+            old.pop(k, None)
+        for old in (self.ever, self.perhaps, self.doubt, self.benched):
+            old.discard(k)
+        self.left.add(k)
+
+    def _check_sale(self, seats, now, field=0):
+        """seats: the bench places taken, or None when the bench can't be seen."""
+        if seats is not None:
+            self.bench_open = now
+        if not self.selling:
+            return
+        (ways, t), who = self.selling, lambda ways: {tuple(sorted(b[:2] for b in w)) for w in ways}
+        if seats is not None:
+            # Who went to my board or to another place on the bench isn't sold: then one bar more stands there
+            fewer = field <= self.stand and len(self.faced or ()) - len(seats)
+            gone = [w for w in ways if all(seat is None or seat not in seats for *_, seat in w)]
+            if gone and len(who(gone)) == 1 and all(seat is not None for *_, seat in gone[0]) and fewer == len(gone[0]):
+                self._sold_now(gone[0])
+            elif now - t > 1.5:
+                self.selling = None              # they all sit where they sat: gold from elsewhere
+        elif now - t > 1:
+            if len(who(ways)) == 1 and all(seat is not None for *_, seat in ways[0]) and t - self.bench_open < 2:       # sold at the last moment: the fight came first
+                self._sold_now(ways[0])
+            self.selling = None
+
     def advise_sale(self, spare):
         """The spare copies the window says to sell now: {champion on my board: copies}."""
         with self.lock:
@@ -1355,7 +1421,9 @@ class Game:
             # No bars at all is a fight, unless the whole team stands there unhurt
             if not self.level or not seats and field < self.room and not self.has_place(now):
                 self.seats_try = (None, now)
+                self._check_sale(None, now)
                 return
+            self._check_sale(seats, now, field)
             # Gold for exactly him, and his place on the bench is empty
             for u, (k, y, _) in list(self.spot.items()):
                 if u in self.sale and now - self.sale[u][1] < 2.5 and k not in seats:
@@ -1488,6 +1556,10 @@ class Game:
         no = {k for k in self.denied if now - self.denied[k] >= 2}
         return [{**b, "name": None, "isnt": b["isnt"] | {b["name"]}} if b["name"] in no and b["seat"] is None else b for b in bars]
 
+    @staticmethod
+    def _same_bar(b, c):
+        return abs(b["x"] - c[1]) < .02 and abs(b["y"] - c[2]) < .02
+
     def _paid_out(self, k, now):
         """My gold rose by exactly his price since I last saw him."""
         return self.paid_for.get(k, 0) >= self.seen_at.get(k, (now, 0))[0]
@@ -1603,6 +1675,10 @@ class Game:
                 self.seats, self.seats_at = {}, now
             if now - self.face_try[1] < .5 or set(self.seats or {}) != {b["seat"] for b in bench}:
                 return
+            # An augment's creature takes no place and is nobody of mine, also once a level makes room for it
+            self.creature = {c: t for c, t in self.creature.items() if not any(b["name"] and self._same_bar(b, c) for b in board)}
+            bars = [b for b in bars if b["seat"] is not None or not any(now - t >= 2 and self._same_bar(b, c) for c, t in self.creature.items())]
+            board = [b for b in bars if b["seat"] is None]
             self.stand = len(board)
             if len(board) >= self.most[1] or self.room != self.most[0]:
                 self.most = self.room, len(board), now
@@ -1658,7 +1734,9 @@ class Game:
                 off = [sum(stars(self.units[k]["count"]) != bars[i]["stars"] for i, k in zip(open_, w))
                        + .1 * sum(max(0, 3 ** (bars[i]["stars"] - 1) - self.units[k]["count"]) for i, k in zip(open_, w)) for w in ways]
                 best = {tuple(sorted((k, bars[i]["stars"]) for i, k in zip(open_, w))) for w, n in zip(ways, off) if n < min(off) + .01}
-                if len(best) == 1:
+                # Everybody would fit by his stars, but the looks say otherwise and give somebody copies I never saw: unclear
+                fits = lambda: any(all(k in self.units and stars(self.units[k]["count"]) == bars[i]["stars"] for i, k in zip(open_, w)) for w in permutations(sorted(left)))
+                if len(best) == 1 and not (min(off) >= 1 and fits()):
                     way, one = ways[off.index(min(off))], len({bars[i]["stars"] for i in open_}) == len(open_)
                     bars = list(bars)
                     for i, k in zip(open_, way):
@@ -1683,6 +1761,10 @@ class Game:
                 lack = lack if own else {}       # an emblem, or somebody who counts double
                 if lack:
                     blank = blank + [{"isnt": set(self.static["champions"]) - set(own)}]
+            self.stood_there = now, [(b["name"], int(b["stars"]), b["seat"]) for b in bars if b["name"] in self.units]
+            self.stood_on.update({(k, n): now for k, n, seat in self.stood_there[1] if seat is None})
+            if self.selling and self.selling[1] < now - 1:
+                self.selling = None              # this look tells
             self.faced, self.sees, self.looked = {b["seat"] for b in bench}, dict(sees), now
             self.again = {b["name"]: b["stars"] for b in bars if b["seat"] is not None and b["name"] in self.there}
             # A place that is free for sure, also when I can't name everybody there
@@ -1724,6 +1806,12 @@ class Game:
                     old.pop(k, None)
             # Nowhere to be seen for a few seconds: sold, unless somebody I can't name may be him
             self.unseen, behind = set(), set()
+            # More bars than my level has places: an augment's creature, which has no name and is nobody of mine
+            if blank and sum(not b.get("name") and "stars" in b and b["seat"] is None for b in blank) <= len(board) - self.room:
+                extra = [b for b in blank if "stars" in b and b["seat"] is None and not b.get("name")]
+                blank = [b for b in blank if b not in extra]
+                old = lambda b: next((t for c, t in self.creature.items() if self._same_bar(b, c)), now)
+                self.creature = {(b["stars"], b["x"], b["y"]): old(b) for b in extra}
             for k in [k for k, u in self.units.items() if k not in sees and not u["manual"] and self.got.get(k, 0) < now - 2.5]:
                 # He has only 2-stars, or only the 3-star: a bar with one star isn't his
                 paid = self._paid_out(k, now)
@@ -1731,7 +1819,7 @@ class Game:
                 maybe = any(k not in b["isnt"] and not (whole and b.get("stars") == 1) for b in blank)
                 # He fought for me last, with the stars of a bar on my board I can't name, and nobody else explains his traits
                 maybe = maybe or not paid and all(t in open_traits for t in self.static["champions"][k]["traits"]) and any(
-                    not b["name"] and b["stars"] == self.listed.get(k) for b in board)
+                    b["stars"] == self.listed.get(k) for b in blank if b.get("seat", 0) is None)
                 # Hardly anybody has a name: they are just walking back from a fight, say
                 if (maybe or named * 2 < len(bars)) and not paid or k in there or self._behind(k, open_traits, named, now):
                     self.unseen.add(k)
@@ -1742,13 +1830,7 @@ class Game:
                         hidden.add(k)
                 # A bar with his stars that has no name is looked at for longer, though it looks like somebody else
                 elif now - self.face_gone.setdefault(k, now) > (10 if not paid and any(b.get("stars") == stars(self.units[k]["count"]) for b in blank) else 3):
-                    del self.units[k], self.face_gone[k]
-                    self.ever.discard(k)
-                    self.perhaps.discard(k)
-                    self.proof.pop(k, None)
-                    self.spot.pop(k, None)
-                    self.doubt.discard(k)
-                    self.left.add(k)
+                    self._forget(k)
                 else:
                     self.unseen.add(k)
             self.where = {b["name"]: (b["x"], b["y"], b["stars"]) for b in board
